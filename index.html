@@ -4,6 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Helett Inventory Dashboard</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('helett-theme')||'light'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..700&display=swap" rel="stylesheet"/>
@@ -12,14 +13,27 @@
 <style>
 :root{
   color-scheme:light;
-  --page:#f3f6fa; --surface:#fff; --sunken:#f8fafc;
-  --ink:#0c1b33; --ink2:#4a5a73; --ink3:#65748b;
-  --line:#dfe6ef; --line2:#c6d1df;
-  --brand:#1b4ddb; --brand-wash:#eaf0fe;
+  --page:#f3f6fa; --surface:#fff; --sunken:#f8fafc; --hover:#f5f8fd;
+  --ink:#0c1b33; --ink2:#4a5a73; --ink3:#65748b; --mute:#8492a6;
+  --line:#dfe6ef; --line2:#c6d1df; --hair:#edf1f6; --chip:#edf1f6;
+  --brand:#1b4ddb; --brand-h:#163fb8; --brand-wash:#eaf0fe; --brand-ink:#1b4ddb;
   /* stock pools: same colour everywhere a pool appears */
   --fc:#1b4ddb; --fba:#00a88b; --fct:#7a52e0; --inb:#e89a00;
+  --solo:#2b4470; --track:#eaeff6; --fba-wash:rgba(0,168,139,.13);
   /* status */
-  --bad:#b42323; --bad-wash:#fdeeed; --warn:#8a5200; --warn-wash:#fef4dd; --good:#0a7a50;
+  --bad:#b42323; --bad-mark:#d23b3b; --bad-wash:#fdeeed; --warn:#8a5200; --warn-wash:#fef4dd; --good:#0a7a50;
+  --tip:#0c1b33; --tip-ink:#fff;
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --page:#0d1528; --surface:#15203a; --sunken:#1a2745; --hover:#1a2745;
+  --ink:#edf2fb; --ink2:#b3c0d8; --ink3:#92a1bd; --mute:#7485a5;
+  --line:#263455; --line2:#3a4a70; --hair:#212e4d; --chip:#263455;
+  --brand:#3d6bf0; --brand-h:#5480f7; --brand-wash:#1e3062; --brand-ink:#9db8ff;
+  --fc:#4f7df3; --fba:#0faa8c; --fct:#9a78f0; --inb:#cf8a0c;
+  --solo:#8fa9d8; --track:#1f2c4b; --fba-wash:rgba(15,170,140,.18);
+  --bad:#ff9a94; --bad-mark:#e8605c; --bad-wash:#43202c; --warn:#f3c56b; --warn-wash:#3a2e1b; --good:#35c58d;
+  --tip:#edf2fb; --tip-ink:#0c1b33;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Anek Latin',system-ui,sans-serif;background:var(--page);color:var(--ink);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -28,7 +42,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 h1,h2{font-weight:600;letter-spacing:-.01em}
 h2{font-size:18px}
-.wrap{max-width:1520px;margin:0 auto;padding:0 28px}
+.wrap{max-width:1560px;margin:0 auto;padding:0 28px}
 
 /* top bar */
 .hdr{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:200}
@@ -80,6 +94,8 @@ h2{font-size:18px}
 .un-fig span{color:var(--ink2)} .un-fig span b{color:var(--ink);font-weight:600}
 .un-cap{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink2);margin-bottom:6px}
 .trend{height:190px;position:relative}
+#sales{display:flex;flex-direction:column}
+.sales{flex:1;min-height:250px;position:relative}
 .notes{list-style:none;margin-top:14px;font-size:14px;color:var(--ink2)}
 .notes li{padding:9px 12px;border-radius:8px;background:var(--sunken);margin-top:6px}
 .notes li.warn{background:var(--warn-wash);color:var(--warn)}
@@ -87,7 +103,7 @@ h2{font-size:18px}
 .att button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
 .att li:first-child button{border-top-color:transparent}
 .att button:hover{background:var(--sunken)}
-.att button[aria-pressed=true]{background:var(--brand-wash);color:var(--brand)}
+.att button[aria-pressed=true]{background:var(--brand-wash);color:var(--brand-ink)}
 .att b{font-weight:600;font-size:16px}
 .att small{display:block;color:var(--ink3);font-size:13.5px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 10px;font-size:14px;color:var(--ink2)}
@@ -104,34 +120,35 @@ h2{font-size:18px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip,.btn{height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);font-size:14px;font-weight:500;white-space:nowrap}
 .chip:hover,.btn:hover{background:var(--sunken)}
-.chip.on{background:var(--brand-wash);border-color:var(--brand);color:var(--brand)}
+.chip.on{background:var(--brand-wash);border-color:var(--brand);color:var(--brand-ink)}
 .btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
-.btn.pri:hover{background:#163fb8}
+.btn.pri:hover{background:var(--brand-h)}
 .scroll{overflow:auto;max-height:680px;border-top:1px solid var(--line)}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px}
 th{position:sticky;top:0;z-index:2;background:var(--sunken);border-bottom:1px solid var(--line);font-weight:500;text-align:left}
-th button{position:relative;border:0;background:none;padding:9px 12px;width:100%;text-align:inherit;font-size:14px;line-height:1.2;font-weight:500;color:var(--ink2)}
+th button{position:relative;border:0;background:none;padding:9px 8px;width:100%;text-align:inherit;font-size:14px;line-height:1.2;font-weight:500;color:var(--ink2)}
 th{vertical-align:bottom}
-th button:hover,th.srt button{color:var(--brand)}
+th button:hover,th.srt button{color:var(--brand-ink)}
 th button:focus-visible{outline-offset:-2px}
-.sarr{position:absolute;right:1px;bottom:9px;font-size:11px}
+.sarr{position:absolute;right:-3px;bottom:9px;font-size:11px}
 th:not(.num) .sarr{position:static;margin-left:4px}
 th.num,td.num{text-align:right}
-td{padding:10px 12px;border-bottom:1px solid #edf1f6;white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--hair);white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
-tbody tr:hover td{background:#f5f8fd}
+tbody tr:hover td{background:var(--hover)}
 th:first-child,td:first-child{position:sticky;left:0;padding-left:24px}
-th:first-child{z-index:3;padding-left:12px}
+th:first-child{z-index:3;padding-left:16px}
+td:first-child small{display:block;font-weight:400;font-size:13px;color:var(--ink3)}
 td:first-child{z-index:1;background:var(--surface);font-weight:500;max-width:250px;overflow:hidden;text-overflow:ellipsis}
-td.asin{color:var(--ink2)} td.z{color:#8492a6} td.tot{font-weight:600}
+td.z{color:var(--mute)} td.tot{font-weight:600}
 td.un{color:var(--bad)}
 .tags{display:flex;gap:4px}
-.tag{border:0;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:500;background:#edf1f6;color:var(--ink2)}
+.tag{border:0;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:500;background:var(--chip);color:var(--ink2)}
 .tag.ls,.tag.nm,.tag.nc,.tag.na{background:var(--warn-wash);color:var(--warn)}
 .tag.hu{background:var(--bad-wash);color:var(--bad)}
 .empty{text-align:center;padding:56px 24px;color:var(--ink2)}
 .foot{display:flex;justify-content:space-between;gap:12px;padding:12px 24px;border-top:1px solid var(--line);font-size:14px;color:var(--ink3)}
-#tip{position:fixed;z-index:999;display:none;max-width:280px;background:var(--ink);color:#fff;border-radius:8px;padding:10px 12px;font-size:14px;pointer-events:none}
+#tip{position:fixed;z-index:999;display:none;max-width:280px;background:var(--tip);color:var(--tip-ink);border-radius:8px;padding:10px 12px;font-size:14px;pointer-events:none}
 
 /* unmapped */
 #unmapped{display:none;margin-top:20px}
@@ -141,21 +158,74 @@ td.un{color:var(--bad)}
 .um-list b{color:var(--ink);font-weight:600} .um-list div{color:var(--ink);font-weight:600;margin-top:8px}
 footer{text-align:center;padding:24px;font-size:13.5px;color:var(--ink3)}
 
+/* app shell */
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr)}
+.side{position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600;letter-spacing:-.01em;padding:0 10px 20px}
+.brand svg{width:26px;height:26px;color:var(--brand)}
+.side nav{display:grid;gap:2px}
+.side nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--ink2);text-decoration:none;font-weight:500}
+.side nav a:hover{background:var(--sunken);color:var(--ink)}
+.side nav a[aria-current]{background:var(--brand-wash);color:var(--brand-ink)}
+.side nav svg{width:18px;height:18px;flex-shrink:0}
+.side p{margin-top:auto;padding:0 10px;font-size:13px;color:var(--ink3)}
+.hdr-r{display:flex;align-items:center;gap:16px}
+.theme{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);font-size:14px;font-weight:500;white-space:nowrap}
+.theme:hover{background:var(--sunken)} .theme svg{width:16px;height:16px}
+section[id]{scroll-margin-top:80px}
+.split{transform-origin:left;animation:fill .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes fill{from{transform:scaleX(0)}}
+/* figures and bar lists */
+.fig{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:8px 0 14px}
+.fig strong{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.fig span{color:var(--ink2)}
+.hb{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:0 12px;align-items:center}
+#best{grid-template-columns:minmax(90px,46%) 1fr auto}
+.hb>*{padding:6px 0}
+.hb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .v{text-align:right;font-weight:600;white-space:nowrap}
+.hb .tr{position:relative;display:flex;gap:2px;height:12px;padding:0;background:var(--track);border-radius:4px}
+.hb .tr i{display:block;height:100%;border-radius:0 4px 4px 0;min-width:2px}
+.hb .tr u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--surface)}
+.mk{width:2px;height:14px;background:var(--ink);display:inline-block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px 36px}
+.two h3{font-size:15px;font-weight:500;color:var(--ink2);margin-bottom:8px}
+.sp{display:flex;align-items:center;justify-content:flex-end;gap:8px} .spark{display:block;flex-shrink:0} .spark path{fill:none;stroke:var(--fba);stroke-width:1.5}
+td.short{color:var(--bad);font-weight:600}
+
+@media(max-width:1100px){.shell{grid-template-columns:minmax(0,1fr)} .side{display:none}}
 @media(max-width:1000px){.row.a,.row.b{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
   .wrap{padding:0 16px} #scr-dash{padding-top:22px}
   .pools{grid-template-columns:1fr 1fr} .bal-cost{text-align:left} .brackets{display:none} .split{margin-top:22px}
+  .two{grid-template-columns:minmax(0,1fr)} .theme span{display:none} .hdr .sync{font-size:13px}
   .panel{padding:18px 16px} .panel.tbl{padding:0} .tools{padding:16px} .tools h2{width:100%} .tools input{width:100%}
   td:first-child{max-width:150px;padding-left:16px} .foot{padding:12px 16px}
 }
-@media(prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
+@media(prefers-reduced-motion:reduce){.spinner{animation-duration:3s} .split{animation:none}}
 </style>
 </head>
 <body>
 
+<div class="shell">
+<aside class="side">
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="currentColor"/><path d="M7 7v12M10.5 7v12M13 7v12M17 7v12M19.5 7v12" stroke="#fff" stroke-width="1.6"/></svg>Helett</div>
+  <nav aria-label="Sections">
+    <a href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Overview</a>
+    <a href="#sales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Sales and cover</a>
+    <a href="#unsell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/></svg>Unsellable</a>
+    <a href="#stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4 9 4v8l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v8"/></svg>Stock and value</a>
+    <a href="#tblsec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 10v9"/></svg>Inventory table</a>
+  </nav>
+  <p>Designed and developed for Helett, 2026</p>
+</aside>
+<div>
 <header class="hdr"><div class="wrap">
-  <h1>Helett inventory</h1>
-  <div class="sync"><span class="sdot" id="sdot"></span><span><span id="slbl">Loading</span> <span id="last-sync"></span></span></div>
+  <h1>Inventory</h1>
+  <div class="hdr-r">
+    <div class="sync"><span class="sdot" id="sdot"></span><span><span id="slbl">Loading</span> <span id="last-sync"></span></span></div>
+    <button class="theme" id="theme" onclick="toggleTheme()" aria-label="Switch to dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span id="theme-l">Dark mode</span></button>
+  </div>
 </div></header>
 
 <div id="scr-load" role="status">
@@ -173,7 +243,7 @@ footer{text-align:center;padding:24px;font-size:13.5px;color:var(--ink3)}
   <div id="fcwarn">The FC workbook has no stock entered yet, so FC warehouse and FC unsellable show 0. Add "Sellable Opening" and "Unsellable Opening" rows in its Transactions tab.</div>
 
   <!-- Balance -->
-  <section aria-label="Total sellable stock">
+  <section id="overview" aria-label="Total sellable stock">
     <div class="bal-top">
       <div><div class="bal-lbl">Total sellable units</div><div class="bal-val" id="k0">—</div></div>
       <div class="bal-cost"><div class="bal-lbl">Stock value at cost</div><div class="bal-val" id="k6">—</div><div class="bal-note" id="k6n"></div></div>
@@ -184,12 +254,10 @@ footer{text-align:center;padding:24px;font-size:13.5px;color:var(--ink3)}
   </section>
 
   <div class="row a">
-    <section class="panel">
-      <h2>Unsellable stock</h2>
-      <div class="un-fig"><strong id="k3">—</strong><span>FC warehouse <b id="un-fc">—</b></span><span>Amazon FBA <b id="un-fba">—</b></span></div>
-      <div class="un-cap"><span id="un-asof"></span><span id="un-chg"></span></div>
-      <div class="trend"><canvas id="ctrend" role="img" aria-label="FC unsellable units by day"></canvas></div>
-      <ul class="notes" id="un-notes"></ul>
+    <section class="panel" id="sales">
+      <h2>Units ordered per day</h2>
+      <div class="fig"><strong id="sl-n">—</strong><span id="sl-s"></span></div>
+      <div class="sales"><canvas id="csales" role="img" aria-label="Units ordered on Amazon India per day"></canvas></div>
     </section>
     <section class="panel">
       <h2>Needs attention</h2>
@@ -198,7 +266,43 @@ footer{text-align:center;padding:24px;font-size:13.5px;color:var(--ink3)}
     </section>
   </div>
 
-  <div class="row b">
+  <div class="row a">
+    <section class="panel">
+      <h2>Runs out first</h2>
+      <p class="p-sub">Days of stock left at the last 30 days' sales rate, counting FC, FBA, transfer and inbound</p>
+      <div class="legend"><span><i class="sw" style="background:var(--bad-mark)"></i>Less than air reorder time</span><span><i class="sw" style="background:var(--solo)"></i>Enough to reorder by air</span><span><i class="sw" style="background:var(--mute)"></i>No lead time on file</span><span><i class="mk"></i>Air reorder time</span></div>
+      <div class="hb" id="cover"></div>
+    </section>
+    <section class="panel">
+      <h2>FBA stock age</h2>
+      <div class="fig"><strong id="ag-n">—</strong><span>arrived in the last 30 days</span></div>
+      <div class="hb" id="age"></div>
+      <h2 style="margin-top:22px">Most ordered, last 30 days</h2>
+      <div class="hb" id="best" style="margin-top:8px"></div>
+    </section>
+  </div>
+
+  <div class="row">
+    <section class="panel" id="unsell">
+      <h2>Unsellable stock</h2>
+      <div class="un-fig"><strong id="k3">—</strong><span>FC warehouse <b id="un-fc">—</b></span><span>Amazon FBA <b id="un-fba">—</b></span></div>
+      <div class="two">
+        <div>
+          <h3>Most unsellable products</h3>
+          <div class="legend"><span><i class="sw" style="background:var(--fc)"></i>FC warehouse</span><span><i class="sw" style="background:var(--fba)"></i>Amazon FBA</span></div>
+          <div class="hb" id="untop"></div>
+        </div>
+        <div>
+          <h3>FC unsellable by day</h3>
+          <div class="un-cap"><span id="un-asof"></span><span id="un-chg"></span></div>
+          <div class="trend"><canvas id="ctrend" role="img" aria-label="FC unsellable units by day"></canvas></div>
+          <ul class="notes" id="un-notes"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="row b" id="stock" style="scroll-margin-top:80px">
     <section class="panel">
       <h2>Most stocked products</h2>
       <div class="legend" id="leg"></div>
@@ -249,7 +353,7 @@ footer{text-align:center;padding:24px;font-size:13.5px;color:var(--ink3)}
   </section>
 </div></main>
 <div id="tip" role="tooltip"></div>
-<footer>Designed and developed for Helett, 2026 Inventory Dashboard</footer>
+</div></div>
 
 <script>
 // ══════════════════════════════════════════
@@ -358,33 +462,33 @@ const COST_MAP = {
 // ══════════════════════════════════════════
 const SKU_MAP = {
   "B0H5X3VCM5": { "sellerSku": "H58i BillQuick Go", "finalName": "H58i BillQuick Go" },
-  "B0GPCQ9KLN": { "sellerSku": "Logic View Monitor HLT550", "finalName": "HLT550 Video Monitor" },
-  "B0C8JRN652": { "sellerSku": "UY16 UHF Wireless mic", "finalName": "Uy 16 wireless mic" },
+  "B0GPCQ9KLN": { "sellerSku": "Logic View Monitor HLT550", "finalName": "HLT550 LogicView Monitor Lite" },
+  "B0C8JRN652": { "sellerSku": "UY16 UHF Wireless mic", "finalName": "UY16 wireless mic" },
   "B0CN1153M4": { "sellerSku": "Helett HT35 Dual UHF Mic", "finalName": "Helett HT35 Dual UHF Mic" },
   "B0BRXX6HMR": { "sellerSku": "Wifi Dongle FBA", "finalName": "Wifi Dongle FBA" },
-  "B0G1YY4MJK": { "sellerSku": "Helett travel-Fi 4G", "finalName": "Helett travelfi 4g Hotspot" },
+  "B0G1YY4MJK": { "sellerSku": "Helett travel-Fi 4G", "finalName": "Travelfi 4g Hotspot" },
   "B0BYZVNPL4": { "sellerSku": "UNIY UY 35 Mini led Projector", "finalName": "UNIY UY 35 Mini led Projector" },
   "B0C9CVWLL3": { "sellerSku": "Uniy S11 FBA", "finalName": "Uniy S11 FBA" },
   "B0FLK7RSCV": { "sellerSku": "Helett HLT550 Portable Monitor", "finalName": "Helett HLT550 Portable Monitor" },
   "B0DL5PXZ65": { "sellerSku": "Helett H55C Thermal Label Printer", "finalName": "H30c pro old (HE480)" },
-  "B0FZSJRV5F": { "sellerSku": "Helett H65C Label Printer", "finalName": "H65C Mini Printer (New Blue)" },
+  "B0FZSJRV5F": { "sellerSku": "Helett H65C Label Printer", "finalName": "H65C Mini Printer Blue" },
   "B0D4F7Y3NZ": { "sellerSku": "Helett H29 Wireless Drama Mic", "finalName": "Helett H29 Wireless Drama Mic" },
-  "B0DKXD4N4R": { "sellerSku": "Helett A4L Pro Thermal Printer", "finalName": "Helett A4L Pro Thermal Printer" },
+  "B0DKXD4N4R": { "sellerSku": "Helett A4L Pro Thermal Printer", "finalName": "A4L Pro Printer" },
   "B0CN11FZW5": { "sellerSku": "T10 Projector FBA", "finalName": "T10 Projector FBA" },
   "B0888WZ411": { "sellerSku": "Helett TV", "finalName": "Helett TV" },
   "B0C8TW9ZR6": { "sellerSku": "I5-Z3IP-OQGJ", "finalName": "I5-Z3IP-OQGJ" },
   "B0CL4GVKSN": { "sellerSku": "UNIY T10 Mini Projector", "finalName": "UNIY T10 Mini Projector" },
   "B0BFRS5BLT": { "sellerSku": "UY8401 Smart Digital Door Lock FBA", "finalName": "UY8401 Smart Digital Door Lock FBA" },
   "B0CB1DDNV7": { "sellerSku": "UY20 Streaming mic", "finalName": "UY20 Streaming mic" },
-  "B0CJVGCB4K": { "sellerSku": "H30c printer (White)", "finalName": "H30c printer (New)" },
+  "B0CJVGCB4K": { "sellerSku": "H30c printer (White)", "finalName": "H30c RapidLabel Neo" },
   "B0CRB2KDC6": { "sellerSku": "HT320 Digital Door MFN", "finalName": "HT320 Smart lock" },
   "B01G46PYPO": { "sellerSku": "UC46 New Projector 12", "finalName": "UC46 New Projector 12" },
   "B0BZ8HF4WL": { "sellerSku": "UNIY UY410 Barcode Scanner", "finalName": "UNIY UY410 Barcode Scanner" },
   "B07TW7QMBN": { "sellerSku": "YUNTAB 3G Tablet", "finalName": "YUNTAB 3G Tablet" },
   "B07TD94GPJ": { "sellerSku": "Proscan PLT8990-K", "finalName": "Proscan PLT8990-K" },
-  "B0BFFW365Y": { "sellerSku": "UNIY UY610 Smart Door Lock FBA", "finalName": "UNIY UY610 Smart Door Lock FBA" },
-  "B0BPHT9WY9": { "sellerSku": "UY40 Projector FBA", "finalName": "UY40 Projector FBA" },
-  "B0CLYLNCZD": { "sellerSku": "810 App Door Lock FBA", "finalName": "810 App Door Lock FBA" },
+  "B0BFFW365Y": { "sellerSku": "UNIY UY610 Smart Door Lock FBA", "finalName": "610 Door Lock" },
+  "B0BPHT9WY9": { "sellerSku": "UY40 Projector FBA", "finalName": "UY40 Projector" },
+  "B0CLYLNCZD": { "sellerSku": "810 App Door Lock FBA", "finalName": "810 Door lock" },
   "B0CFHRLWM2": { "sellerSku": "helett HT 75W car power inverter", "finalName": "helett HT 75W car power inverter" },
   "B0B5VQYGW6": { "sellerSku": "UNIY Smart Life Security Camera", "finalName": "UNIY Smart Life Security Camera" },
   "B0CQ24C7DX": { "sellerSku": "V0-FM48-RT2B", "finalName": "V0-FM48-RT2B" },
@@ -399,10 +503,10 @@ const SKU_MAP = {
   "B0DXKWKBWQ": { "sellerSku": "Helett 2x1.5 Thermal Label", "finalName": "65C Label Roll" },
   "B0CHFQPZMK": { "sellerSku": "helett HT200 Soundbar", "finalName": "helett HT200 Soundbar" },
   "B0CB8YRRZ4": { "sellerSku": "helett HU1 kids GPS Tracking watch", "finalName": "helett HU1 kids GPS Tracking watch" },
-  "B0CBC9G7W2": { "sellerSku": "HT410 wired Barcode scanner FBA", "finalName": "HT410 barcode (BLUE)" },
+  "B0CBC9G7W2": { "sellerSku": "HT410 wired Barcode scanner FBA", "finalName": "HT410 Wired Barcode Scanner" },
   "B0DLKM4N5G": { "sellerSku": "Helett Z567 Tyre Inflator", "finalName": "Helett Z567 Tyre Inflator" },
   "B0DGGPBX97": { "sellerSku": "Helett travel-Fi 4g Hotspot", "finalName": "Helett travel-Fi 4g Hotspot" },
-  "B0DPCRLRNJ": { "sellerSku": "HT20pro Wirelss Barcode Scanner", "finalName": "HT20 Pro barcode" },
+  "B0DPCRLRNJ": { "sellerSku": "HT20pro Wirelss Barcode Scanner", "finalName": "HT20 Pro Barcode Scanner" },
   "B0CQNM753Q": { "sellerSku": "Helett H92i Android Tv Stick", "finalName": "Helett H92i Android Tv Stick" },
   "B0C72FSCFM": { "sellerSku": "U19 wireless Training Mic", "finalName": "U19 wireless Training Mic" },
   "B0F1KF6P4J": { "sellerSku": "Helett HT-M318 Desktop Barcode Scanner", "finalName": "Helett HT-M318 Desktop Barcode Scanner" },
@@ -420,56 +524,56 @@ const SKU_MAP = {
   "B0BLNLYVFQ": { "sellerSku": "G5-MA5V-WDTH", "finalName": "G5-MA5V-WDTH" },
   "B0DD6WNP26": { "sellerSku": "Helett HW10 wifi extender", "finalName": "Helett HW10 wifi extender" },
   "B08LQ1G624": { "sellerSku": "UC46 projector", "finalName": "UC46 projector" },
-  "B0DPJ8BWCG": { "sellerSku": "Helett H92 TV Stick", "finalName": "Helett H92 TV Stick" },
+  "B0DPJ8BWCG": { "sellerSku": "Helett H92 TV Stick", "finalName": "Tv Stick" },
   "B0CXN44J7J": { "sellerSku": "helett H58i Bluetooth Printer FBA", "finalName": "H58i mini printer" },
   "B0CNLW386T": { "sellerSku": "Helett HT15 wired Barcode Scanner FBA", "finalName": "Helett HT15 wired Barcode Scanner FBA" },
-  "B0GV4K1P7L": { "sellerSku": "Helett HL96 Hair Dryer FBA", "finalName": "Helett HL96 Hair Dryer" },
-  "B0DW8DX2M9": { "sellerSku": "Helett H30CLite Printer", "finalName": "H30c lite printer" },
+  "B0GV4K1P7L": { "sellerSku": "Helett HL96 Hair Dryer FBA", "finalName": "HL96 Hair Dryer" },
+  "B0DW8DX2M9": { "sellerSku": "Helett H30CLite Printer", "finalName": "H30c RapidLabel Lite" },
   "B013JYPTA4": { "sellerSku": "UC 40+ Projector 1325", "finalName": "UC 40+ Projector 1325" },
   "B0BRKVYG8X": { "sellerSku": "2D-B2X1-4D6F", "finalName": "2D-B2X1-4D6F" },
   "B07TB4DZTK": { "sellerSku": "RD-801 Projector", "finalName": "RD-801 Projector" },
   "B0FSSL1Q2X": { "sellerSku": "Helett H30C Printer New FBA", "finalName": "H30c printer(Old)" },
-  "B0F8QKDJN3": { "sellerSku": "Helett Ht15e Desktop Barcode Scanner FBA", "finalName": "HT15E" },
+  "B0F8QKDJN3": { "sellerSku": "Helett Ht15e Desktop Barcode Scanner FBA", "finalName": "HT15E Wired Desktop Scanner" },
   "B0DJK3GNCY": { "sellerSku": "helett WS5", "finalName": "helett WS5" },
   "B01DYJ8R4O": { "sellerSku": "UNIC UC30 PROJECTOR", "finalName": "UNIC UC30 PROJECTOR" },
-  "B0DW8PCP6D": { "sellerSku": "Helett 4x6 Thermal Label", "finalName": "Helett 4x6 Thermal Label" },
+  "B0DW8PCP6D": { "sellerSku": "Helett 4x6 Thermal Label", "finalName": "4x6 Thermal Label Roll (350L)" },
   "B0D9KKFVT6": { "sellerSku": "UNIY UY720 Smart Door Lock FBA", "finalName": "UNIY UY720 Smart Door Lock FBA" },
   "B0BL3LJHRB": { "sellerSku": "UY46 old", "finalName": "UY46 old" },
   "B08FC23JD7": { "sellerSku": "UC20 projector", "finalName": "UC20 projector" },
-  "B0CZ99K438": { "sellerSku": "H80i Autocut Thermal Printer", "finalName": "H80i Autocut Thermal Printer" },
+  "B0CZ99K438": { "sellerSku": "H80i Autocut Thermal Printer", "finalName": "H80i BillQuick Lite" },
   "B07T2VZMSG": { "sellerSku": "HTPHT580BLACK", "finalName": "HTPHT580BLACK" },
-  "B0DDL3TR1L": { "sellerSku": "helett HE24 Label Printer", "finalName": "HE24 mini printer" },
-  "B0CPDPTHVN": { "sellerSku": "Helett Ht20 Barcode Scanner New", "finalName": "HT20 barcode New" },
+  "B0DDL3TR1L": { "sellerSku": "helett HE24 Label Printer", "finalName": "HE24 Ziplabel Mini Printer" },
+  "B0CPDPTHVN": { "sellerSku": "Helett Ht20 Barcode Scanner New", "finalName": "HT20 Barcode Scanner" },
   "B0D9KJJ7WF": { "sellerSku": "D8-ZNA6-NT4M", "finalName": "D8-ZNA6-NT4M" },
   "B07FDG8GQT": { "sellerSku": "1UC46Projector", "finalName": "1UC46Projector" },
   "B01H35Y352": { "sellerSku": "UC 30 Project 3", "finalName": "UC 30 Project 3" },
   "B07MK547MK": { "sellerSku": "UC46 90", "finalName": "UC46 90" },
-  "B0GSZRF4M5": { "sellerSku": "Helett Z567 Tyre Inflator NEW", "finalName": "Helett Z567 Tyre Inflator NEW" },
+  "B0GSZRF4M5": { "sellerSku": "Helett Z567 Tyre Inflator NEW", "finalName": "Z567 Tyre Inflator" },
   "B0C3HZDJ5C": { "sellerSku": "ZT-NKSW-TLDE", "finalName": "ZT-NKSW-TLDE" },
-  "B0FL2VFCT9": { "sellerSku": "HE24 Thermal Label 12x50", "finalName": "HE24 Labell Roll (12x50)" },
+  "B0FL2VFCT9": { "sellerSku": "HE24 Thermal Label 12x50", "finalName": "12x50 HE24 Label Rolls (Pack of 3)" },
   "B0C96F68YL": { "sellerSku": "helett HT8400 car power inverter", "finalName": "helett HT8400 car power inverter" },
-  "B0D1P7SC46": { "sellerSku": "Helett H65C 2in1 Thermal Printer", "finalName": "Helett H65C 2in1 Thermal Printer" },
+  "B0D1P7SC46": { "sellerSku": "Helett H65C 2in1 Thermal Printer", "finalName": "H65C Mini Printer (New)" },
   "B0BRXVQ85M": { "sellerSku": "UNIY UY20+ Mini Led projector", "finalName": "UNIY UY20+ Mini Led projector" },
-  "B0DTNVQ34H": { "sellerSku": "HE24 Label Tape", "finalName": "12x30 HE24 labels" },
+  "B0DTNVQ34H": { "sellerSku": "HE24 Label Tape", "finalName": "12x30 HE24 Label Rolls (Pack of 3)" },
   "B0FLV3V1W4": { "sellerSku": "Helett H65Clite Printer", "finalName": "H65C Lite" },
-  "B0FZSCW83R": { "sellerSku": "H65C Mini Printer Black (New)", "finalName": "H65C Mini Printer Black (New)" },
+  "B0FZSCW83R": { "sellerSku": "H65C Mini Printer Black (New)", "finalName": "H65C Mini Printer Black" },
   "B0BD9191XX": { "sellerSku": "UY400 mini Led Projector", "finalName": "UY400 mini Led Projector" },
-  "B0FGCT1MWB": { "sellerSku": "Helett Ht15 Desktop Barcode Scanner", "finalName": "HT15 wired desktop scanner" },
+  "B0FGCT1MWB": { "sellerSku": "Helett Ht15 Desktop Barcode Scanner", "finalName": "HT15 Wired Desktop Scanner" },
   "B0DQGSMG4N": { "sellerSku": "Helett Label Paper 4x6", "finalName": "Helett Label Paper 4x6" },
   "B091TCSG4D": { "sellerSku": "UNIY UY200", "finalName": "UNIY UY200" },
   "B0CR75SMCQ": { "sellerSku": "H41", "finalName": "H41" },
   "B07T85LWH7": { "sellerSku": "Yuntab 7 inch 3G Unlocked", "finalName": "Yuntab 7 inch 3G Unlocked" },
   "B09TY1SZP6": { "sellerSku": "New UY46 FBA", "finalName": "New UY46 FBA" },
-  "B0DTQ3ZCBH": { "sellerSku": "HE24 Thermal Label Tape", "finalName": "15X50 HE24 labels" },
+  "B0DTQ3ZCBH": { "sellerSku": "HE24 Thermal Label Tape", "finalName": "15X50 HE24 label Rolls" },
   "B0DRL8ZDWX": { "sellerSku": "Helett H30C Lite Printer", "finalName": "Helett H30C Lite Printer" },
   "B086ZFW6HD": { "sellerSku": "FILPO Soap Dispenser", "finalName": "FILPO Soap Dispenser" },
   "B0BJMLX4RR": { "sellerSku": "UY10 Wired Mic", "finalName": "UY10 Wired Mic" },
   "B0CQTK12SW": { "sellerSku": "Rice-Cooker-Black", "finalName": "Rice-Cooker-Black" },
-  "B0DQGQY98X": { "sellerSku": "Helett HE760 Mobile Printer", "finalName": "Helett HE760 Mobile Printer" },
+  "B0DQGQY98X": { "sellerSku": "Helett HE760 Mobile Printer", "finalName": "HE 760 Printer" },
   "B09K4M1JSN": { "sellerSku": "UNIY UY 46 Projector", "finalName": "UNIY UY 46 Projector" },
-  "B0D9T8R3W8": { "sellerSku": "Helett H01 Label Holder FBA", "finalName": "H01 Label Holder" },
+  "B0D9T8R3W8": { "sellerSku": "Helett H01 Label Holder FBA", "finalName": "H01 Label Holder Grey" },
   "B09TWLRXZ3": { "sellerSku": "UNIY A1 128 GB SdCard", "finalName": "UNIY A1 128 GB SdCard" },
-  "B0FKZPDH66": { "sellerSku": "Helett H30C Pro Printer", "finalName": "H30C pro Aiyin" },
+  "B0FKZPDH66": { "sellerSku": "Helett H30C Pro Printer", "finalName": "H30C RapidLabel Pro" },
   "B07Q5PC3SV": { "sellerSku": "UC 40+ Projector", "finalName": "UC 40+ Projector" },
   "B0F6MXY655": { "sellerSku": "HT20proL Wirelss Barcode Scanner MFN", "finalName": "HT20proL Wirelss Barcode Scanner MFN" },
   "B0BRN9ZGL1": { "sellerSku": "UY-TTH9-BCAS", "finalName": "UY-TTH9-BCAS" },
@@ -481,29 +585,29 @@ const SKU_MAP = {
   "B08PSLZYZV": { "sellerSku": "UC20 mini projector", "finalName": "UC20 mini projector" },
   "B0DBCW1PS4": { "sellerSku": "UNIY UY720 Smartdoor Lock FBA", "finalName": "UY720 door lock" },
   "B0CQM5THV3": { "sellerSku": "ECO- D3-BT", "finalName": "BT Sound bar" },
-  "B0GDKY6QHN": { "sellerSku": "Helett InfiniStick android stick", "finalName": "Helett InfiniStick Tv Stick" },
+  "B0GDKY6QHN": { "sellerSku": "Helett InfiniStick android stick", "finalName": "InfiniStick Tv Stick" },
   "B0FGTMFZFM": { "sellerSku": "MO-DT5V-SO2M", "finalName": "MO-DT5V-SO2M" },
   "B0DGCG6MN4": { "sellerSku": "Helett HE760 Receipt Printer FBA", "finalName": "Helett HE760 Receipt Printer FBA" },
   "B0CR7JGRYJ": { "sellerSku": "SKU: OFFICE_LOCK_BLACK_30-100", "finalName": "SKU: OFFICE_LOCK_BLACK_30-100" },
   "B0FHQSL9DH": { "sellerSku": "Helett H30CPro Printer", "finalName": "Helett H30CPro Printer" },
   "B0CMMMJ5WY": { "sellerSku": "Helett HT35 Dual microphone", "finalName": "Helett HT35 Dual microphone" },
   "B0F5Q4RV2R": { "sellerSku": "HT20 Lite Barcode Scanner","finalName":"HT20 Lite Barcode Scanner"},
-  "B0H1HP2K4L": { "sellerSku": "Helett 4x6 Thermal Label (400)","finalName": "Helett 4x6 Thermal Label (400)"},
-  "B0H5R8L5LW": { "sellerSku": "HLT552 Portable Monitor Pro","finalName": "HLT552 Portable Monitor Pro"},
+  "B0H1HP2K4L": { "sellerSku": "Helett 4x6 Thermal Label (400)","finalName": "4x6 Thermal Label Roll (400L)"},
+  "B0H5R8L5LW": { "sellerSku": "HLT552 Portable Monitor Pro","finalName": "HLT552 LogicView Monitor Pro"},
   "B0H6QGN526": { "sellerSku": "2x1 Label Roll (Pack of 4)","finalName": "2x1 Label Roll (Pack of 4)"},
-  "B0HCTXG4RD": { "sellerSku": "HLT551 Logic View Neo","finalName": "Logic View Neo"},
-  "B0HG4THQCH": { "sellerSku": "H80i Billquick Neo - BT","finalName": "H80i Billquick Neo - BT"},
-  "B0HH3NH8G5": { "sellerSku": "Helett Travel-Fi Neo","finalName": "Helett Travel-Fi Neo"},
-  "B0HLPJK6W3": { "sellerSku": "H80i Neo Gray","finalName": "H80i Neo Gray"},
-  "B0HJTWN5N7": { "sellerSku": "H80i Billquick Mini","finalName": "H80i Billquick Mini"},
-  "B0HH3NH8G5": {"sellerSku":"Helett Travel-Fi Neo","finalName":"Helett Travel-Fi Neo"},
+  "B0HCTXG4RD": { "sellerSku": "HLT551 Logic View Neo","finalName": "HLT551 LogicView Monitor Neo"},
+  "B0HG4THQCH": { "sellerSku": "H80i Billquick Neo - BT","finalName": "H80i BillQuick Neo Black"},
+  "B0HH3NH8G5": { "sellerSku": "Helett Travel-Fi Neo","finalName": "Travel-Fi Neo"},
+  "B0HLPJK6W3": { "sellerSku": "H80i Neo Gray","finalName": "H80i BillQuick Neo Gray"},
+  "B0HJTWN5N7": { "sellerSku": "H80i Billquick Mini","finalName": "H80i BillQuick Mini"},
+  "B0HH3NH8G5": {"sellerSku":"Helett Travel-Fi Neo","finalName":"Travel-Fi Neo"},
   "B0HFZRWWG3": {"sellerSku":"Helett H80i Neo Reciept Printer FBA","finalName":"H80i BillQuick Neo Receipt Printer"},
   "B0HSS8PTVJ": {"sellerSku":"4x6 Label (400 Label, Pack of 2)","finalName":"4x6 Label (400 Label, Pack of 2)"},
-  "B0HSXKN8F3": {"sellerSku":"H01 Label Holder (Black)","finalName":"H01 Label Holder (Black)"},
+  "B0HSXKN8F3": {"sellerSku":"H01 Label Holder (Black)","finalName":"H01 Label Holder Black"},
   "B0HSRFV7QJ": {"sellerSku":"4x6 Label (350 Label, Pack of 2","finalName":"4x6 Label (350 Label, Pack of 2)"},
   "B0HSR8L4ZZ": {"sellerSku":"4x6 Label (350 Label, Pack of 4)","finalName":"4x6 Label (350 Label, Pack of 4)"},
   "B0HSSJXCYH": {"sellerSku":"4x6 Label (400 Label, Pack of 3)","finalName":"4x6 Label (400 Label, Pack of 3)"}, 
-  "B0HV7ZC3Q8": {"sellerSku":"Pocket POS Neo","finalName":"Pocket POS Neo"},
+  "B0HV7ZC3Q8": {"sellerSku":"Pocket POS Neo","finalName":"PocketPOS Neo"},
   "B0GYSTLWT3": {"sellerSku":"Helett H30CLite BT Printer FBA","finalName":"H30c RapidLabel Lite BT"},
   "B0GYSMFZC1": {"sellerSku":"HT410 Lite wired Barcode scanner FBA","finalName":"HT410 Lite Wired Barcode Scanner"},
   "B0HQD5QB2W": {"sellerSku":"HT-RPR-80MM-PK24","finalName":"H80i Rolls 80mm (Pack of 24)"},
@@ -546,7 +650,7 @@ function resolveSkuName(asin, fallback) {
 let allRows=[], filteredRows=[];
 let sortCol='total', sortDir=-1;
 let chips=new Set();
-let barChart=null, trendChart=null, costBarChart=null;
+let barChart=null, salesChart=null, trendChart=null, costBarChart=null;
 let dbgLog=[];
 
 // ══════════════════════════════════════════
@@ -745,6 +849,10 @@ function parseSheets(abFba, abFc){
   const manage = mN   ? sheetToRows(wbFba.Sheets[mN])   : [];
   const rsv    = rsvN ? sheetToRows(wbFba.Sheets[rsvN]) : [];
   const fbaInv = sheetToRows(wbFba.Sheets[ibN]);
+  const tab = n => wbFba.SheetNames.includes(n) ? sheetToRows(wbFba.Sheets[n]) : [];
+  parseSales(tab('Sales'));
+  parseLead(tab('Leadtime'));
+  parseAge(fbaInv);
   if(!mN)   dbg('Sheet "Manage_FBA_inv" not found — unused, skipping');
   if(!rsvN) dbg('Sheet "Reserved_inv" not found — unused, skipping');
 
@@ -936,6 +1044,63 @@ function buildFbaInvAvailMap(fbaInv){
 }
 
 // ══════════════════════════════════════════
+// SALES, LEAD TIMES, STOCK AGE (FBA workbook)
+// ══════════════════════════════════════════
+let sales = {days:[], units:[], byAsin:new Map()};   // complete days only, India time, cancelled orders left out
+let leadAir = new Map();                             // ASIN → air "Total Transit Days"
+let fbaAge = [];
+
+const istDay = ms => Math.floor((ms + 198e5) / 864e5);   // day number in India time
+function parseSales(rows, now = Date.now()){
+  sales = {days:[], units:[], byAsin:new Map()};
+  const today = istDay(now), all = new Map();
+  for(const r of rows){
+    if(/cancel/i.test(r['order-status']) || /cancel/i.test(r['item-status'])) continue;
+    const d = istDay(new Date(r['purchase-date']).getTime()), qty = toNum(r['quantity']), asin = norm(r['asin']);
+    if(isNaN(d) || d >= today || !qty) continue;
+    all.set(d, (all.get(d)||0) + qty);
+    if(!sales.byAsin.has(asin)) sales.byAsin.set(asin, new Map());
+    const m = sales.byAsin.get(asin); m.set(d, (m.get(d)||0) + qty);
+  }
+  if(!all.size) return;
+  const end = Math.max(...all.keys()), start = Math.max(Math.min(...all.keys()), end-29), span = [];
+  for(let d=start; d<=end; d++) span.push(d);
+  sales.days  = span.map(d => { const x = new Date(d*864e5); return new Date(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()); });
+  sales.units = span.map(d => all.get(d)||0);
+  for(const [a,m] of sales.byAsin) sales.byAsin.set(a, span.map(d => m.get(d)||0));
+  dbg('Sales: days', span.length, '| units', sales.units.reduce((a,b)=>a+b,0));
+}
+
+function parseLead(rows){
+  leadAir = new Map();
+  for(const r of rows) if(norm(r['Mode of shipment'])==='AIR' && toNum(r['Total Transit Days'])) leadAir.set(norm(r['ASIN']), toNum(r['Total Transit Days']));
+}
+
+function parseAge(rows){
+  const sum = (...k) => rows.reduce((s,r) => s + k.reduce((a,x) => a + toNum(r[x]), 0), 0);
+  fbaAge = [
+    {name:'0 to 30 days',   n:sum('inv-age-0-to-30-days')},
+    {name:'31 to 60 days',  n:sum('inv-age-31-to-60-days')},
+    {name:'61 to 90 days',  n:sum('inv-age-61-to-90-days')},
+    {name:'91 to 180 days', n:sum('inv-age-91-to-180-days')},
+    {name:'Over 180 days',  n:sum('inv-age-181-to-270-days','inv-age-271-to-365-days','inv-age-365-plus-days')},
+  ];
+}
+
+// display name, recent sales and days of cover for each row
+function enrich(rows){
+  for(const r of rows){
+    r.name   = r.fc_name || SKU_MAP[r.asin]?.finalName || r.sku;   // FC sheet name first
+    r.daily  = sales.byAsin.get(r.asin) || [];
+    r.sold30 = r.daily.reduce((a,b)=>a+b,0);
+    r.cover  = r.sold30 ? Math.max(r.total,0) / (r.sold30 / r.daily.length) : null;
+    r.lead   = leadAir.get(r.asin) || null;
+    r.short  = r.cover !== null && r.lead !== null && r.cover < r.lead;
+  }
+  return rows;
+}
+
+// ══════════════════════════════════════════
 // MERGE
 // ══════════════════════════════════════════
 // MERGE
@@ -1098,10 +1263,10 @@ function buildIssues({asin, hasFCMatch, isFCOnly, fcSell, fbaAvail, fcUnsell, fb
 // SUMMARY (balance, unsellable, attention)
 // ══════════════════════════════════════════
 const POOLS = [
-  {key:'fc_sellable',   name:'FC warehouse',  color:'#1b4ddb'},
-  {key:'fba_available', name:'FBA available', color:'#00a88b'},
-  {key:'fc_transfer',   name:'FC transfer',   color:'#7a52e0'},
-  {key:'inbound',       name:'Inbound to FBA',color:'#e89a00'},
+  {key:'fc_sellable',   name:'FC warehouse',  color:'var(--fc)'},
+  {key:'fba_available', name:'FBA available', color:'var(--fba)'},
+  {key:'fc_transfer',   name:'FC transfer',   color:'var(--fct)'},
+  {key:'inbound',       name:'Inbound to FBA',color:'var(--inb)'},
 ];
 const ISSUES = [
   ['ls','Low or out of stock','Fewer than 50 sellable units'],
@@ -1140,6 +1305,7 @@ function renderKPIs(rows){
   $('fcwarn').style.display = noFC ? 'block' : 'none';
   renderUnsellable(rows);
   renderAttention(rows);
+  renderMovement(rows);
 }
 
 function renderUnsellable(rows){
@@ -1151,13 +1317,45 @@ function renderUnsellable(rows){
     const d = s[s.length-1].qty - s[0].qty;
     set('un-chg', d ? `${d>0?'Up':'Down'} ${Math.abs(d).toLocaleString()} since ${fmtDay(s[0].day)}` : `No change since ${fmtDay(s[0].day)}`);
   }
+  const ut = rows.map(r => ({r, n:r.fc_unsellable+r.fba_unsellable})).filter(x => x.n>0).sort((a,b) => b.n-a.n).slice(0,8);
+  $('untop').innerHTML = hbars(ut.map(({r,n}) => ({name:r.name, parts:[[r.fc_unsellable,'var(--fc)'],[r.fba_unsellable,'var(--fba)']], max:ut[0].n, label:n.toLocaleString(),
+    tip:`FC ${r.fc_unsellable.toLocaleString()}, FBA ${r.fba_unsellable.toLocaleString()}`}))) || '<div class="p-sub">Nothing unsellable.</div>';
   const notes = [], warn = t => notes.push(`<li class="warn">${t}</li>`), info = t => notes.push(`<li>${t}</li>`);
+  if(!s.length && !m.error) info('The daily chart starts with the first unsellable entry in the Transactions tab.');
   if(m.error) warn(`FC unsellable can't be read: ${esc(m.error)}`);
   if(m.negative.length) warn(`${plural(m.negative.length,'product')} below zero, so more units were recovered or removed than recorded: ${m.negative.map(x=>`${esc(x.sku)} (${x.qty})`).join(', ')}.`);
   if(m.ledgerGap) warn(`Transactions add up to ${m.ledgerGap.ledger.toLocaleString()} but Unsellable_Inventory shows ${m.ledgerGap.sheet.toLocaleString()}. Check the formulas in its Unsellable Stock column.`);
   const na = rows.filter(r => !r.asin && r.fc_unsellable);
   if(na.length) info(`Includes ${plural(sumOf(na,'fc_unsellable'),'unit')} with no ASIN in the sheet: ${na.map(r=>`${esc(r.sku)} (${r.fc_unsellable})`).join(', ')}.`);
   $('un-notes').innerHTML = notes.join('');
+}
+
+// rows of labelled horizontal bars; parts are [value, colour]
+function hbars(list){
+  return list.map(x => `<div class="nm" title="${esc(x.name)}">${esc(x.name)}</div>
+    <div class="tr" ${x.tip?`data-tip="${esc(x.tip)}"`:''}>${x.parts.filter(p=>p[0]>0).map(p=>`<i style="width:${Math.min(p[0]/x.max*100,100)}%;background:${p[1]}"></i>`).join('')}${x.mark?`<u style="left:${Math.min(x.mark/x.max*100,100)}%"></u>`:''}</div>
+    <div class="v">${x.label}</div>`).join('');
+}
+
+function renderMovement(rows){
+  const s = sales.units, n = s.length, avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+  set('sl-n', s.reduce((a,b)=>a+b,0).toLocaleString());
+  if(n >= 14){
+    const last = avg(s.slice(-7)), prev = avg(s.slice(-14,-7)), ch = prev ? Math.round((last/prev-1)*100) : 0;
+    set('sl-s', `ordered over ${n} days. Last 7 days averaged ${Math.round(last).toLocaleString()} a day, ${ch ? `${ch>0?'up':'down'} ${Math.abs(ch)}% on` : 'level with'} the week before.`);
+  } else set('sl-s', n ? `ordered over ${n} days` : 'No orders found in the Sales tab');
+
+  const c = rows.filter(r => r.cover !== null && r.sold30 >= 15).sort((a,b) => a.cover-b.cover).slice(0,10);
+  const max = Math.max(60, ...c.map(r => Math.max(Math.min(r.cover,120), r.lead||0)));
+  $('cover').innerHTML = hbars(c.map(r => ({name:r.name, parts:[[Math.max(r.cover,.01), r.short?'var(--bad-mark)':r.lead?'var(--solo)':'var(--mute)']], max, mark:r.lead, label:plural(Math.round(r.cover),'day'),
+    tip:`${r.total.toLocaleString()} units left, ${r.sold30.toLocaleString()} ordered in 30 days.${r.lead?` Reordering by air takes ${r.lead} days including safety stock.`:' No air lead time in the Leadtime tab.'}`}))) || '<div class="p-sub">No recent orders to work from.</div>';
+
+  const bs = [...rows].filter(r => r.sold30).sort((a,b) => b.sold30-a.sold30).slice(0,5);
+  $('best').innerHTML = hbars(bs.map(r => ({name:r.name, parts:[[r.sold30,'var(--fba)']], max:bs[0].sold30, label:r.sold30.toLocaleString()}))) || '<div class="p-sub">No recent orders.</div>';
+
+  const tot = fbaAge.reduce((a,x)=>a+x.n,0);
+  set('ag-n', tot ? Math.round(fbaAge[0].n/tot*100)+'%' : '—');
+  $('age').innerHTML = hbars(fbaAge.map(x => ({name:x.name, parts:[[x.n,'var(--fba)']], max:Math.max(...fbaAge.map(y=>y.n),1), label:x.n.toLocaleString()})));
 }
 
 function renderAttention(rows){
@@ -1173,25 +1371,37 @@ function renderAttention(rows){
 function renderCharts(rows){
   Chart.defaults.font.family = "'Anek Latin',system-ui,sans-serif";
   Chart.defaults.font.size = 13;
-  Chart.defaults.color = '#4a5a73';
+  const cs = getComputedStyle(document.documentElement), cv = n => cs.getPropertyValue('--'+n).trim(), paint = c => c.replace(/var\(--(\w+)\)/, (_,n) => cv(n));
+  Chart.defaults.color = cv('ink2');
   if(matchMedia('(prefers-reduced-motion:reduce)').matches) Chart.defaults.animation = false;
-  const grid = '#e9eef4';
-  const tip = {backgroundColor:'#0c1b33', padding:10, cornerRadius:8, boxPadding:4, titleFont:{weight:600}};
+  const grid = cv('hair');
+  const tip = {backgroundColor:cv('tip'), titleColor:cv('tip-ink'), bodyColor:cv('tip-ink'), footerColor:cv('tip-ink'), padding:10, cornerRadius:8, boxPadding:4, titleFont:{weight:600}};
   const max = innerWidth<700 ? 18 : 26, cut = s => s.length>max ? s.slice(0,max-1)+'…' : s;
   const hbar = (fmt) => ({
     indexAxis:'y', responsive:true, maintainAspectRatio:false, interaction:{mode:'index',axis:'y',intersect:false},
     scales:{
       x:{stacked:true, border:{display:false}, grid:{color:grid}, ticks:{maxTicksLimit:6, callback:fmt}},
-      y:{stacked:true, border:{display:false}, grid:{display:false}, ticks:{autoSkip:false, color:'#0c1b33'}}
+      y:{stacked:true, border:{display:false}, grid:{display:false}, ticks:{autoSkip:false, color:cv('ink')}}
     }
+  });
+
+  if(salesChart) salesChart.destroy();
+  salesChart = new Chart($('csales'),{
+    type:'line',
+    data:{labels:sales.days.map(fmtDay), datasets:[{data:sales.units, borderColor:cv('fba'), backgroundColor:cv('fba-wash'), fill:true, borderWidth:2, tension:.3,
+      pointRadius:sales.units.map((_,i)=>i===sales.units.length-1?4:0), pointBackgroundColor:cv('fba'), pointHoverRadius:5, pointBorderColor:cv('surface'), pointBorderWidth:2, clip:8}]},
+    options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false}, tooltip:{...tip, displayColors:false, callbacks:{label:c=>`${c.raw.toLocaleString()} units ordered`}}},
+      scales:{x:{border:{display:false}, grid:{display:false}, ticks:{maxTicksLimit:8, maxRotation:0}},
+              y:{beginAtZero:true, border:{display:false}, grid:{color:grid}, ticks:{maxTicksLimit:5, precision:0}}}}
   });
 
   const s = unMeta.series;
   if(trendChart) trendChart.destroy();
   trendChart = new Chart($('ctrend'),{
     type:'line',
-    data:{labels:s.map(x=>fmtDay(x.day)), datasets:[{data:s.map(x=>x.qty), borderColor:'#c93030', backgroundColor:'#c93030', borderWidth:2, stepped:true,
-      pointRadius:s.map((_,i)=>i===s.length-1?4:0), pointHoverRadius:5, pointBorderColor:'#fff', pointBorderWidth:2, clip:8}]},
+    data:{labels:s.map(x=>fmtDay(x.day)), datasets:[{data:s.map(x=>x.qty), borderColor:cv('bad-mark'), backgroundColor:cv('bad-mark'), borderWidth:2, stepped:true,
+      pointRadius:s.map((_,i)=>i===s.length-1?4:0), pointHoverRadius:5, pointBorderColor:cv('surface'), pointBorderWidth:2, clip:8}]},
     options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
       plugins:{legend:{display:false}, tooltip:{...tip, displayColors:false, callbacks:{label:c=>`${c.raw.toLocaleString()} units`}}},
       scales:{x:{border:{display:false}, grid:{display:false}, ticks:{maxTicksLimit:7, maxRotation:0}},
@@ -1201,44 +1411,52 @@ function renderCharts(rows){
   const top = [...rows].filter(r=>r.total>0).sort((a,b)=>b.total-a.total).slice(0,15);
   if(barChart) barChart.destroy();
   const o1 = hbar(v=>v.toLocaleString());
-  o1.plugins = {legend:{display:false}, tooltip:{...tip, callbacks:{title:i=>top[i[0].dataIndex].sku, label:c=>`${c.dataset.label}: ${c.raw.toLocaleString()}`, footer:i=>`Total: ${top[i[0].dataIndex].total.toLocaleString()}`}}};
+  o1.plugins = {legend:{display:false}, tooltip:{...tip, callbacks:{title:i=>top[i[0].dataIndex].name, label:c=>`${c.dataset.label}: ${c.raw.toLocaleString()}`, footer:i=>`Total: ${top[i[0].dataIndex].total.toLocaleString()}`}}};
   barChart = new Chart($('cbar'),{type:'bar', options:o1,
-    data:{labels:top.map(r=>cut(r.sku)), datasets:POOLS.map(p=>({label:p.name, data:top.map(r=>r[p.key]), backgroundColor:p.color, maxBarThickness:16, borderColor:'#fff', borderWidth:{right:1.5}, borderSkipped:false}))}});
+    data:{labels:top.map(r=>cut(r.name)), datasets:POOLS.map(p=>({label:p.name, data:top.map(r=>r[p.key]), backgroundColor:paint(p.color), maxBarThickness:16, borderColor:cv('surface'), borderWidth:{right:1.5}, borderSkipped:false}))}});
 
   const cr = [...rows].filter(r=>r.total_cost>0).sort((a,b)=>b.total_cost-a.total_cost).slice(0,15);
   const all = sumOf(rows,'total_cost');
   set('cost-sub', all ? `These ${cr.length} hold ${Math.floor(sumOf(cr,'total_cost')/all*100)}% of stock value` : 'No unit costs found');
   if(costBarChart) costBarChart.destroy();
   const o2 = hbar(v=>fmtCur(v));
-  o2.plugins = {legend:{display:false}, tooltip:{...tip, displayColors:false, callbacks:{title:i=>cr[i[0].dataIndex].sku,
+  o2.plugins = {legend:{display:false}, tooltip:{...tip, displayColors:false, callbacks:{title:i=>cr[i[0].dataIndex].name,
     label:c=>{ const r=cr[c.dataIndex]; return [`${fmtCurFull(Math.round(r.total_cost))} (${(r.total_cost/all*100).toFixed(1)}% of total)`, `${r.total.toLocaleString()} units at ${fmtCurFull(r.unit_cost)}`]; }}}};
   costBarChart = new Chart($('ccostbar'),{type:'bar', options:o2,
-    data:{labels:cr.map(r=>cut(r.sku)), datasets:[{data:cr.map(r=>r.total_cost), backgroundColor:'#1b4ddb', borderRadius:4, maxBarThickness:16}]}});
+    data:{labels:cr.map(r=>cut(r.name)), datasets:[{data:cr.map(r=>r.total_cost), backgroundColor:cv('solo'), borderRadius:4, maxBarThickness:16}]}});
 }
 
 // ══════════════════════════════════════════
 // TABLE
 // ══════════════════════════════════════════
 const COLS = [
-  ['sku','SKU'],['asin','ASIN'],['fc_sellable','FC sellable',1],['fc_unsellable','FC unsellable',1],['fba_available','FBA available',1],
+  ['name','Product'],['sold30','Ordered, 30 days',1],['cover','Days left',1],['fc_sellable','FC sellable',1],['fc_unsellable','FC unsellable',1],['fba_available','FBA available',1],
   ['fba_unsellable','FBA unsellable',1],['inbound','Inbound',1],['fc_transfer','FC transfer',1],['on_hand','On hand',1],['total','Total',1],
   ['unit_cost','Unit cost',1],['total_cost','Total cost',1],['issue_count','Status'],
 ];
 $('thead').innerHTML = COLS.map(([k,n,num]) => `<th${num?' class="num"':''} data-col="${k}"><button onclick="sortBy('${k}')">${n}<span class="sarr"></span></button></th>`).join('');
 
+function spark(d){
+  const m = Math.max(...d, 0);
+  if(!m || d.length<2) return '';
+  return `<svg class="spark" width="64" height="20" viewBox="0 0 64 20" aria-hidden="true"><path d="M${d.map((v,i)=>`${(i/(d.length-1)*62+1).toFixed(1)} ${(18.5-v/m*17).toFixed(1)}`).join('L')}"/></svg>`;
+}
+
 function renderTable(rows){
   set('rbadge', plural(rows.length,'row'));
   set('tfc', `Showing ${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()}`);
   if(!rows.length){
-    $('tbody').innerHTML = `<tr><td colspan="13"><div class="empty">No products match. Clear the search or a filter to see more.</div></td></tr>`;
+    $('tbody').innerHTML = `<tr><td colspan="14"><div class="empty">No products match. Clear the search or a filter to see more.</div></td></tr>`;
     return;
   }
   const n = (v,c='') => `<td class="num ${v?c:'z'}">${v.toLocaleString()}</td>`;
   const cur = v => `<td class="num ${v?'':'z'}">${v?fmtCurFull(v):'—'}</td>`;
   $('tbody').innerHTML = rows.map(r => `<tr>
-    <td title="${esc(r.sku)}${r.fc_name&&r.fc_name!==r.sku?`\nFC sheet: ${esc(r.fc_name)}`:''}">${esc(r.sku)}</td><td class="asin${r.asin?'':' z'}">${esc(r.asin)||'—'}</td>
+    <td title="Amazon SKU: ${esc(r.sku)}">${esc(r.name)}<small>${esc(r.asin)||'No ASIN'}</small></td>
+    <td class="num ${r.sold30?'':'z'}"><div class="sp">${spark(r.daily)}${r.sold30.toLocaleString()}</div></td>
+    <td class="num ${r.cover===null?'z':r.short?'short':''}">${r.cover===null?'—':r.cover>365?'365+':Math.round(r.cover)}</td>
     ${n(r.fc_sellable)}${n(r.fc_unsellable,'un')}${n(r.fba_available)}${n(r.fba_unsellable,'un')}${n(r.inbound)}${n(r.fc_transfer)}${n(r.on_hand)}${n(r.total,'tot')}
-    ${cur(r.unit_cost)}${cur(r.total_cost)}
+    ${cur(r.unit_cost)}${cur(Math.round(r.total_cost))}
     <td><div class="tags">${r.issues.map(i=>`<button class="tag ${i.type}" data-tip="${esc(i.msg)}">${esc(i.label)}</button>`).join('')}</div></td>
   </tr>`).join('');
 }
@@ -1254,6 +1472,32 @@ const hideTip = () => { $('tip').style.display = 'none'; };
 for(const ev of ['mouseover','focusin','click']) document.addEventListener(ev, e => { const el = e.target.closest?.('[data-tip]'); el ? showTip(el) : hideTip(); });
 document.addEventListener('focusout', hideTip);
 document.addEventListener('scroll', hideTip, true);
+
+// ══════════════════════════════════════════
+// THEME + SECTION NAV
+// ══════════════════════════════════════════
+function labelTheme(){
+  const dark = document.documentElement.dataset.theme==='dark', to = dark?'Light mode':'Dark mode';
+  set('theme-l', to); $('theme').setAttribute('aria-label', 'Switch to '+to.toLowerCase());
+}
+function toggleTheme(){
+  const el = document.documentElement;
+  el.dataset.theme = el.dataset.theme==='dark' ? 'light' : 'dark';
+  try{ localStorage.setItem('helett-theme', el.dataset.theme); }catch(e){}
+  labelTheme();
+  if(allRows.length) renderCharts(allRows);   // canvases don't follow CSS, so redraw them
+}
+labelTheme();
+
+const navLinks = [...document.querySelectorAll('.side nav a')];
+function markNav(){
+  let cur = navLinks[0];
+  for(const a of navLinks) if(document.querySelector(a.hash).getBoundingClientRect().top < 160) cur = a;
+  if(innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = navLinks[navLinks.length-1];
+  navLinks.forEach(a => a===cur ? a.setAttribute('aria-current','true') : a.removeAttribute('aria-current'));
+}
+markNav();
+addEventListener('scroll', markNav, {passive:true});
 
 // ══════════════════════════════════════════
 // UNMAPPED ASIN ALERT
@@ -1301,7 +1545,7 @@ function applyFilters(){
   if(chips.has('fo')) rows = rows.filter(r => r.issues.some(i => i.type==='fo'));
   if(chips.has('nm')) rows = rows.filter(r => r.issues.some(i => i.type==='nm'||i.type==='nc'));
   if(chips.has('na')) rows = rows.filter(r => r.issues.some(i => i.type==='na'));
-  if(q) rows = rows.filter(r => r.sku.toLowerCase().includes(q) || r.fc_name.toLowerCase().includes(q) || r.asin.toLowerCase().includes(q));
+  if(q) rows = rows.filter(r => r.sku.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || r.asin.toLowerCase().includes(q));
   if(sortCol){
     rows.sort((a,b) => {
       const av=a[sortCol], bv=b[sortCol];
@@ -1344,7 +1588,7 @@ async function boot(){
   try{
     const {abFba, abFc} = await fetchBoth();
     const {sell, unsell, amzFul, manage, rsv, fbaInv} = parseSheets(abFba, abFc);
-    allRows = mergeData(sell, unsell, amzFul, manage, rsv, fbaInv);
+    allRows = enrich(mergeData(sell, unsell, amzFul, manage, rsv, fbaInv));
     filteredRows = [...allRows];
     $('scr-load').style.display = 'none';
     $('scr-dash').style.display = 'block';
