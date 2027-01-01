@@ -4,390 +4,252 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Helett Inventory Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..700&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
-
-:root {
-  --bg:         #0f1117;
-  --bg2:        #161820;
-  --bg3:        #1c1f2b;
-  --card:       #1e2130;
-  --card2:      #242840;
-  --border:     #2a2d3e;
-  --border2:    #353858;
-  --text:       #e8eaf6;
-  --text2:      #9395a5;
-  --text3:      #5f6170;
-  --accent:     #6366f1;
-  --accent2:    #818cf8;
-  --green:      #22c55e;
-  --green-dim:  #166534;
-  --orange:     #f59e0b;
-  --red:        #ef4444;
-  --blue:       #38bdf8;
-  --purple:     #a78bfa;
-  --teal:       #14b8a6;
+:root{
+  color-scheme:light;
+  --page:#f3f6fa; --surface:#fff; --sunken:#f8fafc;
+  --ink:#0c1b33; --ink2:#4a5a73; --ink3:#65748b;
+  --line:#dfe6ef; --line2:#c6d1df;
+  --brand:#1b4ddb; --brand-wash:#eaf0fe;
+  /* stock pools: same colour everywhere a pool appears */
+  --fc:#1b4ddb; --fba:#00a88b; --fct:#7a52e0; --inb:#e89a00;
+  /* status */
+  --bad:#b42323; --bad-wash:#fdeeed; --warn:#8a5200; --warn-wash:#fef4dd; --good:#0a7a50;
 }
-
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-::-webkit-scrollbar{width:5px;height:5px}
-::-webkit-scrollbar-track{background:var(--bg2)}
-::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+body{font-family:'Anek Latin',system-ui,sans-serif;background:var(--page);color:var(--ink);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+h1,h2{font-weight:600;letter-spacing:-.01em}
+h2{font-size:18px}
+.wrap{max-width:1520px;margin:0 auto;padding:0 28px}
 
-body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;}
+/* top bar */
+.hdr{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:200}
+.hdr .wrap{height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.hdr h1{font-size:18px}
+.sync{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2);text-align:right}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--line2);flex-shrink:0}
+.sdot.live{background:var(--good)} .sdot.err{background:var(--bad)}
 
-/* HEADER */
-.hdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 28px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;}
-.hdr-brand{display:flex;align-items:center;gap:12px;}
-.hdr-icon{width:34px;height:34px;background:linear-gradient(135deg,#6366f1,#818cf8);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.hdr-title{font-size:0.9rem;font-weight:700;color:var(--text);}
-.hdr-sub{font-size:0.67rem;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-top:1px;}
-.sync-pill{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 12px 4px 8px;font-size:0.7rem;font-family:'IBM Plex Mono',monospace;color:var(--text2);}
-.sdot{width:7px;height:7px;border-radius:50%;background:var(--text3);transition:background .3s;}
-.sdot.live{background:var(--green);animation:blink 2s infinite;}
-.sdot.err{background:var(--red);}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+/* loading and error */
+#scr-load{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 60px);gap:16px;color:var(--ink2)}
+.spinner{width:32px;height:32px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+#scr-err{display:none;max-width:680px;margin:56px auto;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:10px;padding:24px}
+.err-t{font-weight:600;font-size:16px;margin-bottom:8px}
+.err-b{font-size:14px;color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
+#scr-dash{display:none;padding:32px 0 8px}
+#fcwarn{display:none;background:var(--warn-wash);color:var(--warn);border-radius:10px;padding:12px 18px;margin-bottom:24px}
+#dbg{display:none;background:var(--warn-wash);border-radius:10px;padding:14px 18px;margin-bottom:24px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 
-/* LOADING */
-#scr-load{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 58px);gap:18px;}
-.spinner{width:40px;height:40px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
-.load-msg{font-size:.82rem;color:var(--text2);font-family:'IBM Plex Mono',monospace;}
-.load-step{font-size:.72rem;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-top:4px;}
+/* balance: the one loud element */
+.bal-top{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
+.bal-lbl{color:var(--ink2);font-size:15px}
+.bal-val{font-size:clamp(46px,5.4vw,72px);font-weight:600;letter-spacing:-.025em;line-height:1.08}
+.bal-cost{text-align:right}
+.bal-cost .bal-val{font-size:clamp(28px,3vw,38px);line-height:1.2}
+.bal-note{font-size:14px;color:var(--ink3);margin-top:2px}
+.brackets{display:flex;gap:3px;margin-top:28px}
+.brk{min-width:0;border:1px solid var(--line2);border-bottom:0;border-radius:8px 8px 0 0;height:30px;padding:5px 10px 0;font-size:14px;color:var(--ink2);white-space:nowrap}
+.brk b{color:var(--ink);font-weight:600;margin-left:4px}
+.brk:last-child{text-align:right;min-width:160px}
+.split{display:flex;gap:3px;height:44px;margin-top:4px}
+.split i{display:block;min-width:3px}
+.split i:first-child{border-radius:8px 0 0 8px} .split i:last-child{border-radius:0 8px 8px 0}
+.pools{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 24px;margin:18px 0 32px}
+.pool-n{display:flex;align-items:center;gap:8px;color:var(--ink2)}
+.sw{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.pool-v{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.pool-v small{font-size:14px;font-weight:400;color:var(--ink3);letter-spacing:0;margin-left:6px}
 
-/* ERROR */
-#scr-err{display:none;max-width:640px;margin:60px auto;background:#1c0505;border:1px solid #7f1d1d;border-radius:12px;padding:24px;}
-.err-t{font-weight:700;color:var(--red);margin-bottom:8px;}
-.err-b{font-family:'IBM Plex Mono',monospace;font-size:.73rem;color:#fca5a5;white-space:pre-wrap;line-height:1.7;}
+/* panels */
+.row{display:grid;gap:20px;margin-bottom:20px}
+.row.a{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}
+.row.b{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px;min-width:0}
+.p-sub{color:var(--ink3);font-size:14px}
+.un-fig{display:flex;align-items:baseline;gap:8px 28px;flex-wrap:wrap;margin:10px 0 14px}
+.un-fig>strong{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.un-fig span{color:var(--ink2)} .un-fig span b{color:var(--ink);font-weight:600}
+.un-cap{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink2);margin-bottom:6px}
+.trend{height:190px;position:relative}
+.notes{list-style:none;margin-top:14px;font-size:14px;color:var(--ink2)}
+.notes li{padding:9px 12px;border-radius:8px;background:var(--sunken);margin-top:6px}
+.notes li.warn{background:var(--warn-wash);color:var(--warn)}
+.att{list-style:none;margin:12px -10px 0}
+.att button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.att li:first-child button{border-top-color:transparent}
+.att button:hover{background:var(--sunken)}
+.att button[aria-pressed=true]{background:var(--brand-wash);color:var(--brand)}
+.att b{font-weight:600;font-size:16px}
+.att small{display:block;color:var(--ink3);font-size:13.5px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 10px;font-size:14px;color:var(--ink2)}
+.legend span{display:flex;align-items:center;gap:6px}
+.bars{height:470px;position:relative}
 
-/* DASHBOARD */
-#scr-dash{display:none;}
-.main{padding:16px 18px;}
+/* table */
+.tbl{padding:0;overflow:hidden;scroll-margin-top:76px}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:18px 24px}
+.tools h2{margin-right:auto}
+.tools h2 small{font-weight:400;font-size:14px;color:var(--ink3);margin-left:8px;letter-spacing:0}
+.tools input{height:36px;width:220px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surface)}
+.tools input::placeholder{color:var(--ink3)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip,.btn{height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);font-size:14px;font-weight:500;white-space:nowrap}
+.chip:hover,.btn:hover{background:var(--sunken)}
+.chip.on{background:var(--brand-wash);border-color:var(--brand);color:var(--brand)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.pri:hover{background:#163fb8}
+.scroll{overflow:auto;max-height:680px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px}
+th{position:sticky;top:0;z-index:2;background:var(--sunken);border-bottom:1px solid var(--line);font-weight:500;text-align:left}
+th button{position:relative;border:0;background:none;padding:9px 12px;width:100%;text-align:inherit;font-size:14px;line-height:1.2;font-weight:500;color:var(--ink2)}
+th{vertical-align:bottom}
+th button:hover,th.srt button{color:var(--brand)}
+th button:focus-visible{outline-offset:-2px}
+.sarr{position:absolute;right:1px;bottom:9px;font-size:11px}
+th:not(.num) .sarr{position:static;margin-left:4px}
+th.num,td.num{text-align:right}
+td{padding:10px 12px;border-bottom:1px solid #edf1f6;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#f5f8fd}
+th:first-child,td:first-child{position:sticky;left:0;padding-left:24px}
+th:first-child{z-index:3;padding-left:12px}
+td:first-child{z-index:1;background:var(--surface);font-weight:500;max-width:250px;overflow:hidden;text-overflow:ellipsis}
+td.asin{color:var(--ink2)} td.z{color:#8492a6} td.tot{font-weight:600}
+td.un{color:var(--bad)}
+.tags{display:flex;gap:4px}
+.tag{border:0;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:500;background:#edf1f6;color:var(--ink2)}
+.tag.ls,.tag.nm,.tag.nc,.tag.na{background:var(--warn-wash);color:var(--warn)}
+.tag.hu{background:var(--bad-wash);color:var(--bad)}
+.empty{text-align:center;padding:56px 24px;color:var(--ink2)}
+.foot{display:flex;justify-content:space-between;gap:12px;padding:12px 24px;border-top:1px solid var(--line);font-size:14px;color:var(--ink3)}
+#tip{position:fixed;z-index:999;display:none;max-width:280px;background:var(--ink);color:#fff;border-radius:8px;padding:10px 12px;font-size:14px;pointer-events:none}
 
-/* DEBUG */
-#dbg{display:none;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:20px;font-family:'IBM Plex Mono',monospace;font-size:.69rem;color:var(--text2);white-space:pre-wrap;line-height:1.7;}
+/* unmapped */
+#unmapped{display:none;margin-top:20px}
+.um-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.um-btns{display:flex;gap:6px;flex-wrap:wrap}
+.um-list{display:none;margin-top:14px;font-size:14px;color:var(--ink2);line-height:1.8;max-height:220px;overflow:auto}
+.um-list b{color:var(--ink);font-weight:600} .um-list div{color:var(--ink);font-weight:600;margin-top:8px}
+footer{text-align:center;padding:24px;font-size:13.5px;color:var(--ink3)}
 
-/* KPI GRID */
-.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:14px;margin-bottom:22px;}
-.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s;}
-.kpi:hover{border-color:var(--border2);}
-.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
-.kpi.ci::after{background:linear-gradient(90deg,#6366f1,#818cf8);}
-.kpi.cg::after{background:linear-gradient(90deg,#22c55e,#4ade80);}
-.kpi.cb::after{background:linear-gradient(90deg,#38bdf8,#7dd3fc);}
-.kpi.co::after{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
-.kpi.cp::after{background:linear-gradient(90deg,#a78bfa,#c4b5fd);}
-.kpi.cr::after{background:linear-gradient(90deg,#ef4444,#f87171);}
-.kpi.ct::after{background:linear-gradient(90deg,#14b8a6,#5eead4);}
-.kpi.cm::after{background:linear-gradient(90deg,#f472b6,#f9a8d4);}
-.kpi-lbl{font-size:.63rem;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--text3);margin-bottom:10px;}
-.kpi-val{font-size:1.75rem;font-weight:800;line-height:1;letter-spacing:-.02em;}
-.kpi.ci .kpi-val{color:#818cf8;}.kpi.cg .kpi-val{color:#4ade80;}.kpi.cb .kpi-val{color:#7dd3fc;}
-.kpi.co .kpi-val{color:#fbbf24;}.kpi.cp .kpi-val{color:#c4b5fd;}.kpi.cr .kpi-val{color:#f87171;}
-.kpi.ct .kpi-val{color:#5eead4;}.kpi.cm .kpi-val{color:#f9a8d4;}
-.kpi-sub{font-size:.67rem;color:var(--text3);margin-top:6px;font-family:'IBM Plex Mono',monospace;}
-
-/* CHARTS ROW */
-.charts-row{display:grid;grid-template-columns:1fr 340px;gap:16px;margin-bottom:16px;}
-@media(max-width:900px){.charts-row{grid-template-columns:1fr;}}
-.cost-charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:22px;}
-@media(max-width:900px){.cost-charts-row{grid-template-columns:1fr;}}
-.chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px;}
-.chart-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
-.chart-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text2);}
-.bar-legend{display:flex;gap:12px;}
-.bl-item{display:flex;align-items:center;gap:5px;font-size:.67rem;color:var(--text3);}
-.bl-dot{width:8px;height:8px;border-radius:2px;}
-.bar-wrap{height:230px;}
-.donut-outer{display:flex;flex-direction:column;align-items:center;}
-.donut-ring{position:relative;width:170px;height:170px;display:flex;align-items:center;justify-content:center;}
-.donut-ring canvas{position:absolute;top:0;left:0;}
-.donut-ctr{text-align:center;pointer-events:none;position:relative;z-index:1;}
-.dc-val{font-size:1.5rem;font-weight:800;color:var(--text);}
-.dc-lbl{font-size:.62rem;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;}
-.dl{display:flex;gap:16px;margin-top:14px;justify-content:center;flex-wrap:wrap;}
-.dl-item{display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--text2);}
-.dl-sw{width:10px;height:10px;border-radius:3px;}
-
-/* TABLE SECTION */
-.tbl-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px;}
-.sec-title{font-size:.77rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text2);}
-.tbl-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-.srch{position:relative;display:flex;align-items:center;}
-.srch svg{position:absolute;left:9px;color:var(--text3);pointer-events:none;flex-shrink:0;}
-.srch input{height:32px;padding:0 12px 0 29px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:.73rem;color:var(--text);outline:none;width:195px;transition:border-color .15s,width .2s;}
-.srch input::placeholder{color:var(--text3);}
-.srch input:focus{border-color:var(--accent);width:230px;}
-.chips{display:flex;gap:6px;flex-wrap:wrap;}
-.chip{height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:.69rem;font-weight:600;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:4px;white-space:nowrap;}
-.chip:hover{border-color:var(--border2);color:var(--text);}
-.chip.r{background:#1c0505;border-color:var(--red);color:var(--red);}
-.chip.o{background:#1c1205;border-color:var(--orange);color:var(--orange);}
-.chip.p{background:rgba(167,139,250,.1);border-color:var(--purple);color:var(--purple);}
-.chip.b{background:#041c2e;border-color:var(--blue);color:var(--blue);}
-.rbadge{height:30px;padding:0 10px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;font-family:'IBM Plex Mono',monospace;font-size:.69rem;color:var(--text3);display:flex;align-items:center;}
-
-/* DOWNLOAD BUTTON */
-.btn-dl{
-  height:30px;padding:0 12px;
-  background:linear-gradient(135deg,rgba(34,197,94,.15),rgba(34,197,94,.08));
-  border:1px solid rgba(34,197,94,.35);
-  border-radius:7px;
-  color:#4ade80;
-  font-family:'IBM Plex Mono',monospace;
-  font-size:.69rem;font-weight:600;
-  cursor:pointer;
-  display:flex;align-items:center;gap:6px;
-  transition:all .15s;
-  white-space:nowrap;
-  flex-shrink:0;
+@media(max-width:1000px){.row.a,.row.b{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+  .wrap{padding:0 16px} #scr-dash{padding-top:22px}
+  .pools{grid-template-columns:1fr 1fr} .bal-cost{text-align:left} .brackets{display:none} .split{margin-top:22px}
+  .panel{padding:18px 16px} .panel.tbl{padding:0} .tools{padding:16px} .tools h2{width:100%} .tools input{width:100%}
+  td:first-child{max-width:150px;padding-left:16px} .foot{padding:12px 16px}
 }
-.btn-dl:hover{background:linear-gradient(135deg,rgba(34,197,94,.25),rgba(34,197,94,.14));border-color:rgba(34,197,94,.6);color:#86efac;}
-.btn-dl:active{transform:scale(.97);}
-.btn-dl svg{flex-shrink:0;}
-
-/* TABLE */
-.tbl-outer{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
-.tbl-scroll{overflow:auto;max-height:620px;min-height:320px;}
-table{width:100%;border-collapse:collapse;font-size:.77rem;}
-thead{position:sticky;top:0;z-index:20;}
-thead tr{background:var(--bg2);border-bottom:1px solid var(--border2);}
-th{padding:10px 10px;text-align:left;font-size:.61rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--text3);white-space:nowrap;cursor:pointer;user-select:none;transition:color .15s;border-right:1px solid var(--border);}
-th:last-child{border-right:none;}
-th:hover{color:var(--text2);}
-th.srt{color:var(--accent2);}
-.thi{display:flex;align-items:center;gap:5px;}
-.sarr{opacity:.3;font-size:.63rem;}
-th.srt .sarr{opacity:1;color:var(--accent2);}
-th.nc{text-align:right;}
-th.nc .thi{justify-content:flex-end;}
-th.compact{width:1%;padding:10px 8px;}
-tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
-tbody tr:last-child{border-bottom:none;}
-tbody tr:hover{background:var(--card2);}
-td{padding:9px 10px;border-right:1px solid var(--border);vertical-align:middle;white-space:nowrap;}
-td.compact{padding:9px 8px;}
-td:last-child{border-right:none;}
-.td-sku{font-family:'IBM Plex Mono',monospace;font-size:.71rem;font-weight:500;color:var(--text2);max-width:155px;overflow:hidden;text-overflow:ellipsis;}
-.td-asin{font-family:'IBM Plex Mono',monospace;font-size:.71rem;font-weight:500;color:var(--blue);letter-spacing:.02em;}
-.n{font-family:'IBM Plex Mono',monospace;font-weight:500;text-align:right;}
-.n.z{color:var(--text3);}
-.n.g{color:var(--green);}
-.n.w{color:var(--orange);}
-.n.ib{color:#f9a8d4;}
-.n.ib.z{color:var(--text3);}
-/* FC Transfer column — teal accent */
-.n.fct{color:#5eead4;}
-.n.fct.z{color:var(--text3);}
-/* On Hand column — purple accent */
-.n.onh{color:#c4b5fd;}
-.n.onh.z{color:var(--text3);}
-.ntot{font-family:'IBM Plex Mono',monospace;font-weight:700;text-align:right;color:#4ade80;background:rgba(34,197,94,.05);}
-.ntot.low{color:var(--orange);background:rgba(245,158,11,.06);}
-.td-cost{font-family:'IBM Plex Mono',monospace;font-weight:600;text-align:right;color:#5eead4;}
-.td-cost.z{color:var(--text3);}
-.td-st{width:1%;white-space:nowrap;}
-
-/* BADGES + TOOLTIPS */
-.iw{display:flex;gap:4px;flex-wrap:wrap;}
-.ibadge{display:inline-flex;align-items:center;gap:3px;border-radius:5px;padding:2px 7px;font-size:.61rem;font-weight:700;cursor:default;position:relative;white-space:nowrap;}
-.ibadge.mm{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:var(--red);}
-.ibadge.ls{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);color:var(--orange);}
-.ibadge.hu{background:rgba(167,139,250,.15);border:1px solid rgba(167,139,250,.3);color:var(--purple);}
-.ibadge.fo{background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);color:var(--blue);}
-.ibadge.nm,.ibadge.nc{background:rgba(250,204,21,.13);border:1px solid rgba(250,204,21,.35);color:#facc15;}
-.chip.y{background:#1c1a05;border-color:#facc15;color:#facc15;}
-/* UNMAPPED BANNER */
-#unmapped{display:none;background:#1c1a05;border:1px solid rgba(250,204,21,.4);border-radius:12px;padding:14px 18px;margin-top:20px;}
-.um-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
-.um-t{font-weight:700;color:#facc15;font-size:.82rem;}
-.um-btns{display:flex;gap:6px;flex-wrap:wrap;}
-.um-btn{height:28px;padding:0 10px;background:var(--bg3);border:1px solid rgba(250,204,21,.35);border-radius:7px;color:#facc15;font-family:'IBM Plex Mono',monospace;font-size:.67rem;font-weight:600;cursor:pointer;}
-.um-btn:hover{background:rgba(250,204,21,.12);}
-.um-list{margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--text2);line-height:1.8;max-height:180px;overflow:auto;display:none;}
-.um-list b{color:#fde68a;font-weight:600;}
-.th{position:relative;display:inline-flex;}
-.tb{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#0a0b10;border:1px solid var(--border2);border-radius:8px;padding:9px 12px;min-width:200px;max-width:250px;font-size:.71rem;color:var(--text2);line-height:1.55;z-index:999;pointer-events:none;box-shadow:0 8px 32px rgba(0,0,0,.5);white-space:normal;word-break:break-word;}
-.tb::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0a0b10;}
-.th:hover .tb,.th:focus .tb,.th.to .tb{display:block;}
-.tb-t{font-weight:700;color:var(--text);margin-bottom:3px;font-size:.72rem;}
-
-/* EMPTY */
-.empty{text-align:center;padding:52px 24px;color:var(--text3);}
-.empty .ei{font-size:2.2rem;margin-bottom:10px;}
-.empty p{font-size:.82rem;}
-
-/* TABLE FOOTER */
-.tbl-ft{padding:8px 16px;background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:.67rem;color:var(--text3);}
-
-@media(max-width:768px){.main{padding:14px;}.hdr{padding:0 14px;}.kpi-grid{grid-template-columns:1fr 1fr;}}
+@media(prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
 </style>
 </head>
 <body>
 
-<header class="hdr">
-  <div class="hdr-brand">
-    <div>
-      <div class="hdr-title">Helett Inventory Dashboard</div>
-      <div class="hdr-sub" id="last-sync">Connecting…</div>
-    </div>
-  </div>
-  <div class="sync-pill"><div class="sdot" id="sdot"></div><span id="slbl">Loading</span></div>
-</header>
+<header class="hdr"><div class="wrap">
+  <h1>Helett inventory</h1>
+  <div class="sync"><span class="sdot" id="sdot"></span><span><span id="slbl">Loading</span> <span id="last-sync"></span></span></div>
+</div></header>
 
-<div id="scr-load">
+<div id="scr-load" role="status">
   <div class="spinner"></div>
-  <div><div class="load-msg">Loading…</div><div class="load-step" id="lstep">Initialising</div></div>
+  <div id="lstep">Starting…</div>
 </div>
 
-<div id="scr-err" class="main">
-  <div class="err-t">⚠ Failed to load dashboard</div>
+<div id="scr-err" role="alert">
+  <div class="err-t">The dashboard couldn't load</div>
   <div class="err-b" id="errbody"></div>
 </div>
 
-<div id="scr-dash">
-<div class="main">
-
+<main id="scr-dash"><div class="wrap">
   <div id="dbg"></div>
+  <div id="fcwarn">The FC workbook has no stock entered yet, so FC warehouse and FC unsellable show 0. Add "Sellable Opening" and "Unsellable Opening" rows in its Transactions tab.</div>
 
+  <!-- Balance -->
+  <section aria-label="Total sellable stock">
+    <div class="bal-top">
+      <div><div class="bal-lbl">Total sellable units</div><div class="bal-val" id="k0">—</div></div>
+      <div class="bal-cost"><div class="bal-lbl">Stock value at cost</div><div class="bal-val" id="k6">—</div><div class="bal-note" id="k6n"></div></div>
+    </div>
+    <div class="brackets" id="brackets"></div>
+    <div class="split" id="split" aria-hidden="true"></div>
+    <div class="pools" id="pools"></div>
+  </section>
 
-  <!-- KPIs -->
-  <div class="kpi-grid">
-    <div class="kpi ci"><div class="kpi-lbl">Total Sellable</div><div class="kpi-val" id="k0">—</div><div class="kpi-sub">FC + On Hand</div></div>
-    <div class="kpi cg"><div class="kpi-lbl">FC Sellable</div><div class="kpi-val" id="k1">—</div><div class="kpi-sub">Warehouse stock</div></div>
-    <div class="kpi cb"><div class="kpi-lbl">FBA Available</div><div class="kpi-val" id="k2">—</div><div class="kpi-sub">FBA_Inv available (+ Amz fallback)</div></div>
-    <div class="kpi cp" style="--after-color:#c4b5fd;"><div class="kpi-lbl">On Hand</div><div class="kpi-val" id="k_onhand" style="color:#c4b5fd;">—</div><div class="kpi-sub">FBA Avail + FC Transfer</div></div>
-    <div class="kpi ct"><div class="kpi-lbl">FC Transfer</div><div class="kpi-val" id="k_fct" style="color:#5eead4;">—</div><div class="kpi-sub">Reserved FC-transfers</div></div>
-    <div class="kpi cp"><div class="kpi-lbl">Total Unsellable</div><div class="kpi-val" id="k3">—</div><div class="kpi-sub">FC + FBA unsellable</div></div>
-    <div class="kpi co"><div class="kpi-lbl">Low Stock SKUs</div><div class="kpi-val" id="k4">—</div><div class="kpi-sub">Total sellable &lt; 50</div></div>
-    <div class="kpi cr"><div class="kpi-lbl">Flagged SKUs</div><div class="kpi-val" id="k5">—</div><div class="kpi-sub">Rows with any issue</div></div>
-    <div class="kpi ct"><div class="kpi-lbl">Total Inventory Cost</div><div class="kpi-val" id="k6">—</div><div class="kpi-sub">Cost × total sellable</div></div>
+  <div class="row a">
+    <section class="panel">
+      <h2>Unsellable stock</h2>
+      <div class="un-fig"><strong id="k3">—</strong><span>FC warehouse <b id="un-fc">—</b></span><span>Amazon FBA <b id="un-fba">—</b></span></div>
+      <div class="un-cap"><span id="un-asof"></span><span id="un-chg"></span></div>
+      <div class="trend"><canvas id="ctrend" role="img" aria-label="FC unsellable units by day"></canvas></div>
+      <ul class="notes" id="un-notes"></ul>
+    </section>
+    <section class="panel">
+      <h2>Needs attention</h2>
+      <p class="p-sub"><span id="k5">—</span> products flagged, <span id="k4">—</span> under 50 units. Select one to filter the table.</p>
+      <ul class="att" id="att"></ul>
+    </section>
   </div>
 
-  <!-- Stock Charts -->
-  <div class="charts-row">
-    <div class="chart-card">
-      <div class="chart-hd">
-        <div class="chart-title">Sellable Stock — FC vs On Hand (Top 15)</div>
-        <div class="bar-legend">
-          <div class="bl-item"><div class="bl-dot" style="background:#6366f1"></div>FC Sellable</div>
-          <div class="bl-item"><div class="bl-dot" style="background:#c4b5fd"></div>On Hand</div>
-          <div class="bl-item"><div class="bl-dot" style="background:#5eead4"></div>FC Transfer</div>
-        </div>
-      </div>
-      <div class="bar-wrap"><canvas id="cbar"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-hd"><div class="chart-title">Unsellable Breakdown</div></div>
-      <div class="donut-outer">
-        <div class="donut-ring">
-          <canvas id="cdonut" width="170" height="170"></canvas>
-          <div class="donut-ctr"><div class="dc-val" id="dtotal">—</div><div class="dc-lbl">Unsellable</div></div>
-        </div>
-        <div class="dl">
-          <div class="dl-item"><div class="dl-sw" style="background:#a78bfa"></div><span id="dl0">FC — —</span></div>
-          <div class="dl-item"><div class="dl-sw" style="background:#f59e0b"></div><span id="dl1">FBA — —</span></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Cost Charts -->
-  <div class="cost-charts-row">
-    <div class="chart-card">
-      <div class="chart-hd">
-        <div class="chart-title">Inventory Cost by SKU (Top 15 — Cost × Qty)</div>
-      </div>
-      <div class="bar-wrap"><canvas id="ccostbar"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-hd"><div class="chart-title">Cost Distribution (Top 10 by Cost/Unit)</div></div>
-      <div class="donut-outer">
-        <div class="donut-ring" style="width:180px;height:180px;">
-          <canvas id="ccostdonut" width="180" height="180"></canvas>
-          <div class="donut-ctr"><div class="dc-val" style="font-size:1.1rem;" id="dctotal">—</div><div class="dc-lbl">Total Cost</div></div>
-        </div>
-        <div class="dl" id="costdonutlegend" style="max-width:280px;gap:8px 14px;"></div>
-      </div>
-    </div>
+  <div class="row b">
+    <section class="panel">
+      <h2>Most stocked products</h2>
+      <div class="legend" id="leg"></div>
+      <div class="bars"><canvas id="cbar" role="img" aria-label="Top 15 products by sellable units; figures are in the inventory table"></canvas></div>
+    </section>
+    <section class="panel">
+      <h2>Where the money sits</h2>
+      <div class="legend"><span id="cost-sub"></span></div>
+      <div class="bars"><canvas id="ccostbar" role="img" aria-label="Top 15 products by stock value; figures are in the inventory table"></canvas></div>
+    </section>
   </div>
 
   <!-- Table -->
-  <div class="tbl-hd">
-    <div style="display:flex;align-items:center;gap:10px;">
-      <span class="sec-title">Inventory Table</span>
-      <span class="rbadge" id="rbadge">—</span>
-    </div>
-    <div class="tbl-tools">
-      <div class="srch">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input type="text" id="sinput" placeholder="Search SKU or ASIN…" oninput="applyFilters()"/>
-      </div>
+  <section class="panel tbl" id="tblsec">
+    <div class="tools">
+      <h2>Inventory <small id="rbadge"></small></h2>
+      <input type="search" id="sinput" placeholder="Search SKU, FC name or ASIN" aria-label="Search SKU, FC name or ASIN" oninput="applyFilters()"/>
       <div class="chips">
-        <button class="chip" id="chmm" onclick="toggleChip('mm')">⚠ Mismatch</button>
-        <button class="chip" id="chls" onclick="toggleChip('ls')">↓ Low Stock</button>
-        <button class="chip" id="chhu" onclick="toggleChip('hu')">↑ High Unsellable</button>
-        <button class="chip" id="chfo" onclick="toggleChip('fo')">◈ FC Only</button>
-        <button class="chip" id="chnm" onclick="toggleChip('nm')">? Unmapped</button>
+        <button class="chip" id="chmm" onclick="toggleChip('mm')">Not in FC</button>
+        <button class="chip" id="chls" onclick="toggleChip('ls')">Low stock</button>
+        <button class="chip" id="chhu" onclick="toggleChip('hu')">High unsellable</button>
+        <button class="chip" id="chfo" onclick="toggleChip('fo')">FC only</button>
+        <button class="chip" id="chnm" onclick="toggleChip('nm')">Unmapped</button>
+        <button class="chip" id="chna" onclick="toggleChip('na')">No ASIN</button>
       </div>
-      <button class="btn-dl" onclick="downloadExcel()" title="Download currently visible rows as Excel">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        Export Excel
-      </button>
+      <button class="btn pri" onclick="downloadExcel()" title="Downloads the rows currently shown">Export Excel</button>
     </div>
-  </div>
-
-  <div class="tbl-outer">
-    <div class="tbl-scroll">
+    <div class="scroll" tabindex="0" aria-label="Inventory table">
       <table>
-        <thead>
-          <tr>
-            <th onclick="sortBy('sku')"><div class="thi">SKU<span class="sarr" data-col="sku">↕</span></div></th>
-            <th onclick="sortBy('asin')"><div class="thi">ASIN<span class="sarr" data-col="asin">↕</span></div></th>
-            <th class="nc compact" onclick="sortBy('fc_sellable')"><div class="thi">FC Sell<span class="sarr" data-col="fc_sellable">↕</span></div></th>
-            <th class="nc compact" onclick="sortBy('fc_unsellable')"><div class="thi">FC Unsell<span class="sarr" data-col="fc_unsellable">↕</span></div></th>
-            <th class="nc compact" onclick="sortBy('fba_available')"><div class="thi">FBA Avail<span class="sarr" data-col="fba_available">↕</span></div></th>
-            <th class="nc compact" onclick="sortBy('fba_unsellable')"><div class="thi">FBA Unsell<span class="sarr" data-col="fba_unsellable">↕</span></div></th>
-            <th class="nc compact" onclick="sortBy('inbound')"><div class="thi">Inbound<span class="sarr" data-col="inbound">↕</span></div></th>
-            <th class="nc compact" onclick="sortBy('fc_transfer')"><div class="thi">FC Transfer<span class="sarr" data-col="fc_transfer">↕</span></div></th>
-            <th class="nc compact" onclick="sortBy('on_hand')"><div class="thi">On Hand<span class="sarr" data-col="on_hand">↕</span></div></th>
-            <th class="nc compact" onclick="sortBy('total')"><div class="thi">Total<span class="sarr" data-col="total">↕</span></div></th>
-            <th class="nc" onclick="sortBy('unit_cost')"><div class="thi">Unit Cost<span class="sarr" data-col="unit_cost">↕</span></div></th>
-            <th class="nc" onclick="sortBy('total_cost')"><div class="thi">Total Cost<span class="sarr" data-col="total_cost">↕</span></div></th>
-            <th onclick="sortBy('issue_count')"><div class="thi">Status<span class="sarr" data-col="issue_count">↕</span></div></th>
-          </tr>
-        </thead>
+        <thead><tr id="thead"></tr></thead>
         <tbody id="tbody"></tbody>
       </table>
     </div>
-    <div class="tbl-ft">
-      <span id="tfc">—</span>
-      <span id="tft">—</span>
-    </div>
-  </div>
+    <div class="foot"><span id="tfc">—</span><span id="tft">—</span></div>
+  </section>
 
   <!-- Unmapped ASIN alert -->
-  <div id="unmapped">
+  <section class="panel" id="unmapped">
     <div class="um-hd">
-      <span class="um-t" id="um-t">⚠ Unmapped ASINs</span>
+      <h2 id="um-t">Unmapped ASINs</h2>
       <div class="um-btns">
-        <button class="um-btn" onclick="toggleUmList()" id="um-tog">Show list</button>
-        <button class="um-btn" onclick="copyStub('sku')">Copy SKU_MAP stubs</button>
-        <button class="um-btn" onclick="copyStub('cost')">Copy COST_MAP stubs</button>
-        <button class="um-btn" onclick="toggleChip('nm')">Filter table</button>
+        <button class="btn" onclick="toggleUmList()" id="um-tog">Show list</button>
+        <button class="btn" onclick="copyStub('sku')">Copy SKU_MAP stubs</button>
+        <button class="btn" onclick="copyStub('cost')">Copy COST_MAP stubs</button>
       </div>
     </div>
     <div class="um-list" id="um-list"></div>
-  </div>
-
-</div>
-</div>
+  </section>
+</div></main>
+<div id="tip" role="tooltip"></div>
+<footer>Designed and developed for Helett, 2026 Inventory Dashboard</footer>
 
 <script>
 // ══════════════════════════════════════════
@@ -395,12 +257,13 @@ td:last-child{border-right:none;}
 // ══════════════════════════════════════════
 // FBA workbook — Amz_fulfilled_inv, Manage_FBA_inv, Reserved_inv
 const SHEET_URL    = "https://docs.google.com/spreadsheets/d/1Va-jdWfO2dmO6R-QCnkg9S2YqIWacx9pKfkW3Th-RGw/export?format=xlsx";
-// FC workbook  — Sellable_Inventory, Unsellable
-const FC_SHEET_URL = "https://docs.google.com/spreadsheets/d/1jZv_Qqeg2RWXssYroxyS3_fCW_D09Nqhbf6Px9s6pR4/export?format=xlsx";
+// FC workbook (Inventory_Automation) — Sellable_Inventory, Unsellable_Inventory, Transactions
+const FC_SHEET_URL = "https://docs.google.com/spreadsheets/d/1NHCaPWGKZi7xtNRq4o6Dfmp1T57dXxZL_Q_uYliDOzs/export?format=xlsx";
 
 // FC sheets
 const SH_SELL = "Sellable_Inventory";
-const SH_UN   = "Unsellable";
+const SH_UN   = "Unsellable_Inventory";
+const SH_TX   = "Transactions";          // dated entries, used for the unsellable trend
 
 // FBA sheets
 const SH_AMZ_FUL  = "Amz_fulfilled_inv";   // SELLABLE/UNSELLABLE condition rows
@@ -415,18 +278,18 @@ const ASIN_BLOCKLIST = new Set([
   "B0CN1153M4","B0BRXX6HMR","B0BYZVNPL4","B0C9CVWLL3",
   "B0D4F7Y3NZ","B0CN11FZW5","B0888WZ411","B0C8TW9ZR6","B0CL4GVKSN",
   "B0BFRS5BLT","B0CB1DDNV7","B01G46PYPO","B0BZ8HF4WL","B07TW7QMBN",
-  "B07TD94GPJ","B0CLYLNCZD","B0CFHRLWM2","B0B5VQYGW6","B0CQ24C7DX",
+  "B07TD94GPJ","B0CFHRLWM2","B0B5VQYGW6","B0CQ24C7DX",
   "B0DD7LH58C","B0CQTJH6WX","B0D4F12NJT","B0CD7YNMRM","B07QLRJGDJ",
-  "B0DXKWKBWQ","B0CHFQPZMK","B0CB8YRRZ4","B0DLKM4N5G","B0FZL52KY4",
+  "B0CHFQPZMK","B0CB8YRRZ4","B0DLKM4N5G","B0FZL52KY4",
   "B0DGGPBX97","B0CQNM753Q","B0F1KF6P4J","B07XP99KF8",
   "B0CXPX968F","B0C999P5KB","B09FGVPBHK","B0BPPNNVT5","B0DXC17SSS",
   "B0BDFLDDKR","B0BJC4WGDK","B084TQMCLN","B016DGF0ZY","B0BLNLYVFQ",
-  "B0DD6WNP26","B08LQ1G624","B0DPJ8BWCG","B0CNLW386T",
+  "B0DD6WNP26","B08LQ1G624","B0CNLW386T",
   "B013JYPTA4","B0BRKVYG8X","B07TB4DZTK","B0DJK3GNCY","B01DYJ8R4O",
   "B0D9KKFVT6","B0BL3LJHRB","B08FC23JD7","B07T2VZMSG","B0D9KJJ7WF",
   "B07FDG8GQT","B01H35Y352","B07MK547MK","B0C3HZDJ5C",
   "B0C96F68YL","B0BRXVQ85M","B0BD9191XX","B0DQGSMG4N",
-  "B091TCSG4D","B07T85LWH7","B09TY1SZP6","B0DTQ3ZCBH","B0DRL8ZDWX",
+  "B091TCSG4D","B07T85LWH7","B09TY1SZP6","B0DRL8ZDWX",
   "B086ZFW6HD","B0BJMLX4RR","B0CQTK12SW","B09K4M1JSN","B09TWLRXZ3",
   "B07Q5PC3SV","B0F6MXY655","B0BRN9ZGL1","B0CC8ZFPRX","B0DD7RS56N",
   "B0CB8X5RCN","B0C8NNB48Z","B08PSLZYZV","B0FGTMFZFM","B0DGCG6MN4",
@@ -487,6 +350,7 @@ const COST_MAP = {
   "B0DTNVQ34H": 92.83,
   "B0D9T8R3W8": 132.64,
   "B0D4F12NJT": 1.0,
+  "B0HLPJK6W3": 1.0,
 };
 
 // ══════════════════════════════════════════
@@ -626,10 +490,48 @@ const SKU_MAP = {
   "B0F5Q4RV2R": { "sellerSku": "HT20 Lite Barcode Scanner","finalName":"HT20 Lite Barcode Scanner"},
   "B0H1HP2K4L": { "sellerSku": "Helett 4x6 Thermal Label (400)","finalName": "Helett 4x6 Thermal Label (400)"},
   "B0H5R8L5LW": { "sellerSku": "HLT552 Portable Monitor Pro","finalName": "HLT552 Portable Monitor Pro"},
-  "B0H6QGN526": { "sellerSku": "2x1 Label Roll","finalName": "2x1 Label Roll"},
+  "B0H6QGN526": { "sellerSku": "2x1 Label Roll (Pack of 4)","finalName": "2x1 Label Roll (Pack of 4)"},
   "B0HCTXG4RD": { "sellerSku": "HLT551 Logic View Neo","finalName": "Logic View Neo"},
-  "B0HG4THQCHD": { "sellerSku": "H80i Billquick Neo - BT","finalName": "H80i Billquick Neo - BT"},
+  "B0HG4THQCH": { "sellerSku": "H80i Billquick Neo - BT","finalName": "H80i Billquick Neo - BT"},
   "B0HH3NH8G5": { "sellerSku": "Helett Travel-Fi Neo","finalName": "Helett Travel-Fi Neo"},
+  "B0HLPJK6W3": { "sellerSku": "H80i Neo Gray","finalName": "H80i Neo Gray"},
+  "B0HJTWN5N7": { "sellerSku": "H80i Billquick Mini","finalName": "H80i Billquick Mini"},
+  "B0HH3NH8G5": {"sellerSku":"Helett Travel-Fi Neo","finalName":"Helett Travel-Fi Neo"},
+  "B0HFZRWWG3": {"sellerSku":"Helett H80i Neo Reciept Printer FBA","finalName":"H80i BillQuick Neo Receipt Printer"},
+  "B0HSS8PTVJ": {"sellerSku":"4x6 Label (400 Label, Pack of 2)","finalName":"4x6 Label (400 Label, Pack of 2)"},
+  "B0HSXKN8F3": {"sellerSku":"H01 Label Holder (Black)","finalName":"H01 Label Holder (Black)"},
+  "B0HSRFV7QJ": {"sellerSku":"4x6 Label (350 Label, Pack of 2","finalName":"4x6 Label (350 Label, Pack of 2)"},
+  "B0HSR8L4ZZ": {"sellerSku":"4x6 Label (350 Label, Pack of 4)","finalName":"4x6 Label (350 Label, Pack of 4)"},
+  "B0HSSJXCYH": {"sellerSku":"4x6 Label (400 Label, Pack of 3)","finalName":"4x6 Label (400 Label, Pack of 3)"}, 
+  "B0HV7ZC3Q8": {"sellerSku":"Pocket POS Neo","finalName":"Pocket POS Neo"},
+  "B0GYSTLWT3": {"sellerSku":"Helett H30CLite BT Printer FBA","finalName":"H30c RapidLabel Lite BT"},
+  "B0GYSMFZC1": {"sellerSku":"HT410 Lite wired Barcode scanner FBA","finalName":"HT410 Lite Wired Barcode Scanner"},
+  "B0HQD5QB2W": {"sellerSku":"HT-RPR-80MM-PK24","finalName":"H80i Rolls 80mm (Pack of 24)"},
+  "B0HWDPY8M5": {"sellerSku":"HLT661AIO PC","finalName":"Office Master All in one PC"},
+  "B0D9LS2P2F": {"sellerSku":"Helett HL96 Hair Dryer FBA","finalName":"Helett HL96 Hair Dryer"},
+  "B0HYCMH18T": {"sellerSku":"HT-553-Vividvision-PRO","finalName":"VividVision Pro"},
+  "B0HWKKZBTK": {"sellerSku":"HT-12X30-TLR-MC","finalName":"12x30 HE24 Multicolour (Pack of 3)"},
+  "B0HWKRLSS6": {"sellerSku":"HT-12X30-TLR-SL","finalName":"12x30 HE24 Silver (Pack of 3)"},
+  "B0HWKRZ4NM": {"sellerSku":"HT-12X30-TLR-TS","finalName":"12x30 HE24 Transparent (Pack of 3)"},
+  "B0HWQYC5BG": {"sellerSku":"HT-12X30-TLR-P6-SL","finalName":"HT-12X30-TLR-P6-SL"},
+  "B0HWKSLBQM": {"sellerSku":"HT-12X50-TLR-MC","finalName":"HT-12X50-TLR-MC"},
+  "B0HWKFXZSF": {"sellerSku":"HT-12X50-TLR-SL","finalName":"HT-12X50-TLR-SL"},
+  "B0HWKN9PGK": {"sellerSku":"HT-12X50-TLR-TS","finalName":"HT-12X50-TLR-TS"},
+  "B0HWQTZT3C": {"sellerSku":"HT-12X50-TLR-P6-SL","finalName":"HT-12X50-TLR-P6-SL"},
+  "B0HYC99WQ5": {"sellerSku":"HT-20MX-BS-LT","finalName":"HT-20MX-BS-LT"},
+  "B0HKZKM9QD": {"sellerSku":"LBH-H02-BLK","finalName":"LBH-H02-BLK"},
+  "B0HX93ZC9Q": {"sellerSku":"KW-WFF5-GNE8","finalName":"KW-WFF5-GNE8"},
+  "B0DZGPV245": {"sellerSku":"Helett H30C Pro Thermal Printer","finalName":"Helett H30C Pro Thermal Printer"},
+  "B0H221MHH4": {"sellerSku":"80i US","finalName":"80i US"},
+};
+
+// FC rows whose ASIN cell is blank: SKU name (upper case) → ASIN. An ASIN typed in the sheet always wins.
+const FC_NAME_ASIN = {
+  "H80I NEO - BT": "B0HG4THQCH",
+  "VIVIDVISION PRO": "B0HYCMH18T",
+  "12X30 HE24 MULTICOLOUR (PACK OF 3)": "B0HWKKZBTK",
+  "12X30 HE24 SILVER (PACK OF 3)": "B0HWKRLSS6",
+  "12X30 HE24 TRANSPARENT (PACK OF 3)": "B0HWKRZ4NM",
 };
 
 function resolveSkuName(asin, fallback) {
@@ -642,9 +544,9 @@ function resolveSkuName(asin, fallback) {
 // STATE
 // ══════════════════════════════════════════
 let allRows=[], filteredRows=[];
-let sortCol=null, sortDir=-1;
+let sortCol='total', sortDir=-1;
 let chips=new Set();
-let barChart=null, donutChart=null, costBarChart=null, costDonutChart=null;
+let barChart=null, trendChart=null, costBarChart=null;
 let dbgLog=[];
 
 // ══════════════════════════════════════════
@@ -656,7 +558,7 @@ const norm = v => String(v??'').trim().toUpperCase();
 const str  = v => String(v??'').trim();
 const toNum = v => { if(v===''||v==null) return 0; const n=parseFloat(String(v).replace(/,/g,'')); return isNaN(n)?0:Math.round(n); };
 const esc  = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const fmtCur = v => v>=1e6?'₹ '+(v/1e5).toFixed(1)+'L':v>=1000?'₹ '+(v/1000).toFixed(1)+'K':'₹ '+v.toFixed(0);
+const fmtCur = v => v>=1e7?'₹'+(v/1e7).toFixed(2)+' Cr':v>=1e5?'₹'+(v/1e5).toFixed(1)+' L':v>=1000?'₹'+(v/1000).toFixed(1)+'K':'₹'+v.toFixed(0);
 const fmtCurFull = v => '₹'+v.toLocaleString('en-IN',{maximumFractionDigits:2});
 function dbg(...a){ const s=a.join(' '); dbgLog.push(s); console.log('[INV]',s); }
 function step(s){ const e=$('lstep'); if(e) e.textContent=s; }
@@ -685,7 +587,7 @@ function downloadExcel(){
     };
   });
   const ws = XLSX.utils.json_to_sheet(exportData);
-  ws['!cols'] = [{wch:40},{wch:16},{wch:12},{wch:14},{wch:13},{wch:14},{wch:13},{wch:10},{wch:14},{wch:14},{wch:16},{wch:35}];
+  ws['!cols'] = [{wch:40},{wch:16},{wch:12},{wch:14},{wch:13},{wch:14},{wch:13},{wch:13},{wch:10},{wch:14},{wch:14},{wch:16},{wch:35}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Inventory');
   const today = new Date().toISOString().slice(0,10);
@@ -696,7 +598,7 @@ function downloadExcel(){
 // FETCH — parallel
 // ══════════════════════════════════════════
 async function fetchBoth(){
-  step('Fetching spreadsheets (parallel)…');
+  step('Fetching the FBA and FC spreadsheets…');
   const [rFba, rFc] = await Promise.all([
     fetch(SHEET_URL),
     fetch(FC_SHEET_URL)
@@ -735,78 +637,97 @@ function sheetToRows(ws){
   return rows.filter(row => Object.values(row).some(v=>v!==''));
 }
 
-// Unsellable sheet: wide format with date cols starting after ASIN col.
-// Row 1 = summary (JUNE / total etc), Row 2 = header (SKU | COST | TOTAL COST | ASIN | date…)
-// Strategy: find header row (has 'SKU' in col A), then scan rightmost col that has a date-like
-// header and at least one non-zero value → that is the latest date column.
-function parseUnsellable(ws){
-  if(!ws||!ws['!ref']) return new Map();
+// Unsellable_Inventory tab: SKU | ASIN | Unsellable Stock | Unit Cost | … plus a side table
+// "Transaction Type | Effect (+1 add / -1 remove)".
+// Counts come from "Unsellable Stock". The daily trend is rebuilt from the Transactions tab with the
+// effect table, and its total is checked against the column total.
+let unMeta = {};
+
+function headerDay(v){
+  let d = null, m;
+  if(v instanceof Date) d = new Date(v.getTime() + 432e5);   // +12h: xlsx dates can land seconds before midnight
+  else if(typeof v === 'number' && v > 40000 && v < 60000) d = new Date(1899, 11, 30 + Math.floor(v));
+  else if((m = String(v??'').trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})$/))) d = new Date(m[3]<100 ? 2000 + +m[3] : +m[3], m[2]-1, +m[1]);
+  else if((m = String(v??'').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) d = new Date(+m[1], m[2]-1, +m[3]);
+  return d && !isNaN(d) ? new Date(d.getFullYear(), d.getMonth(), d.getDate()) : null;
+}
+
+// Finds the header row holding every wanted heading and returns the rows under it.
+function readTable(ws, want){
+  if(!ws||!ws['!ref']) return null;
   const range = XLSX.utils.decode_range(ws['!ref']);
-
-  // Find header row — look for row where col A cell = 'SKU'
-  let hRow = -1;
+  const val = (r,c) => ws[XLSX.utils.encode_cell({r,c})]?.v;
   for(let r=range.s.r; r<=Math.min(range.s.r+10, range.e.r); r++){
-    const cell = ws[XLSX.utils.encode_cell({r, c:range.s.c})];
-    if(cell && String(cell.v||'').trim().toUpperCase() === 'SKU'){ hRow=r; break; }
-  }
-  if(hRow === -1){ dbg('Unsellable: header row not found'); return new Map(); }
-
-  // Read header row to identify columns
-  const headers = [];
-  for(let c=range.s.c; c<=range.e.c; c++){
-    const cell = ws[XLSX.utils.encode_cell({r:hRow, c})];
-    headers.push({c, v: cell ? String(cell.v||'').trim() : ''});
-  }
-
-  // Find ASIN col
-  const asinHdr = headers.find(h => h.v.toUpperCase() === 'ASIN');
-  if(!asinHdr){ dbg('Unsellable: ASIN col not found'); return new Map(); }
-
-  // Date cols = all headers after ASIN col that look like dates (contain '-' or '/')
-  // or are non-empty after the ASIN position
-  const asinColIdx = asinHdr.c;
-  const dateCols = headers.filter(h => h.c > asinColIdx && h.v !== '');
-
-  dbg('Unsellable: hRow=', hRow, '| asinCol=', asinColIdx, '| dateCols count=', dateCols.length);
-
-  if(!dateCols.length){ dbg('Unsellable: no date cols found'); return new Map(); }
-
-  // Find rightmost date col that has at least one non-zero numeric value in data rows
-  let latestCol = null;
-  for(let i = dateCols.length - 1; i >= 0; i--){
-    const c = dateCols[i].c;
-    let hasData = false;
-    for(let r=hRow+1; r<=range.e.r; r++){
-      const cell = ws[XLSX.utils.encode_cell({r, c})];
-      if(cell && cell.v !== '' && cell.v !== null && parseFloat(cell.v) > 0){ hasData=true; break; }
+    const at = {};
+    for(let c=range.s.c; c<=range.e.c; c++){
+      const h = norm(val(r,c));
+      for(const [k,name] of Object.entries(want)) if(at[k]===undefined && (h===name || h.startsWith(name+' ('))) at[k] = c;
     }
-    if(hasData){ latestCol = c; dbg('Unsellable: latest col idx=', c, 'header=', dateCols[i].v); break; }
+    if(Object.keys(want).every(k => at[k]!==undefined)){
+      const rows = [];
+      for(let i=r+1; i<=range.e.r; i++) rows.push(Object.fromEntries(Object.keys(want).map(k => [k, val(i,at[k])])));
+      return rows;
+    }
+  }
+  return null;
+}
+
+// ASIN cell → clean ASIN; blank or "-" falls back to FC_NAME_ASIN by SKU name, else ''
+function fcAsin(cell, sku){
+  const a = norm(cell);
+  return /^(-|NA|N\/A)?$/.test(a) ? (FC_NAME_ASIN[norm(sku)] || '') : a;
+}
+
+function parseUnsellable(ws, wsTx, now = new Date()){
+  const rows = [];
+  unMeta = {asOf:null, series:[], negative:[], ledgerGap:null, error:null};
+  const table = readTable(ws, {sku:'SKU', asin:'ASIN', qty:'UNSELLABLE STOCK', cost:'UNIT COST'});
+  if(!table){
+    unMeta.error = 'Unsellable_Inventory needs "SKU", "ASIN", "Unsellable Stock" and "Unit Cost" headers.';
+    dbg('Unsellable not read:', unMeta.error);
+    return rows;
+  }
+  const listed = new Set();
+  let total = 0;
+  for(const x of table){
+    const sku = str(x.sku), asin = fcAsin(x.asin, sku), qty = toNum(x.qty);
+    if((!sku && !asin) || ASIN_BLOCKLIST.has(asin)) continue;
+    listed.add(norm(sku));
+    total += qty;
+    if(qty < 0) unMeta.negative.push({sku:sku||asin, qty});
+    rows.push({sku, asin, qty, cost:parseFloat(x.cost)||0});
   }
 
-  if(latestCol === null){
-    // All zeros — still use rightmost col
-    latestCol = dateCols[dateCols.length-1].c;
-    dbg('Unsellable: all-zero cols, using rightmost=', latestCol);
+  const effects = new Map((readTable(ws, {type:'TRANSACTION TYPE', eff:'EFFECT'})||[]).filter(x => str(x.type)).map(x => [norm(x.type), Math.sign(toNum(x.eff))]));
+  const tx = readTable(wsTx, {date:'DATE', sku:'SKU', type:'TRANSACTION TYPE', qty:'QUANTITY'});
+  if(tx && effects.size){
+    const byDay = new Map();
+    let sum = 0;
+    for(const t of tx){
+      const d = (effects.get(norm(t.type))||0) * toNum(t.qty), day = headerDay(t.date);
+      if(!d || !listed.has(norm(t.sku))) continue;
+      sum += d;
+      if(day) byDay.set(+day, (byDay.get(+day)||0) + d);
+    }
+    const days = [...byDay.keys()].sort((a,b) => a-b);
+    if(days.length){
+      unMeta.asOf = new Date(days[days.length-1]);
+      const end = new Date(Math.max(new Date(now).setHours(0,0,0,0), days[days.length-1]));
+      let run = 0;
+      for(let d = new Date(days[0]); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1)){
+        run += byDay.get(+d)||0;
+        unMeta.series.push({day:d, qty:run});
+      }
+      unMeta.series = unMeta.series.slice(-31);
+    }
+    if(sum !== total) unMeta.ledgerGap = {ledger:sum, sheet:total};
   }
-
-  // Build ASIN → qty map from latest date col
-  const unMap = new Map();
-  for(let r=hRow+1; r<=range.e.r; r++){
-    const asinCell = ws[XLSX.utils.encode_cell({r, c:asinColIdx})];
-    if(!asinCell || !asinCell.v) continue;
-    const asin = String(asinCell.v).trim().toUpperCase();
-    if(!asin || asin === 'ASIN' || ASIN_BLOCKLIST.has(asin)) continue;
-    const qtyCell = ws[XLSX.utils.encode_cell({r, c:latestCol})];
-    const qty = qtyCell ? toNum(qtyCell.v) : 0;
-    if(qty) unMap.set(asin, (unMap.get(asin)||0) + qty);
-  }
-
-  dbg('Unsellable map entries:', unMap.size);
-  return unMap;
+  dbg('Unsellable_Inventory: rows', rows.length, '| total', total, '| last entry:', unMeta.asOf ? unMeta.asOf.toDateString() : 'none');
+  return rows;
 }
 
 function parseSheets(abFba, abFc){
-  step('Parsing…');
+  step('Reading the sheets…');
 
   // FBA workbook
   const wbFba = XLSX.read(abFba, {type:'array', cellDates:true});
@@ -833,18 +754,18 @@ function parseSheets(abFba, abFc){
 
   const sN = findSheet(wbFc, SH_SELL);
   const uN = findSheet(wbFc, SH_UN);
+  const tN = findSheet(wbFc, SH_TX);
 
   if(!sN) throw new Error(`Sheet "${SH_SELL}" not found in FC workbook. Available: ${wbFc.SheetNames.join(', ')}`);
   if(!uN) throw new Error(`Sheet "${SH_UN}" not found in FC workbook. Available: ${wbFc.SheetNames.join(', ')}`);
 
   const sell  = sheetToRows(wbFc.Sheets[sN]);
-  // Unsellable uses custom parser for rightmost date col
-  const unMap = parseUnsellable(wbFc.Sheets[uN]);
+  const unsell = parseUnsellable(wbFc.Sheets[uN], wbFc.Sheets[tN]);
 
   dbg('Rows → amz_ful:', amzFul.length, '| manage:', manage.length, '| reserved:', rsv.length,
-      '| fba_inv:', fbaInv.length, '| sell:', sell.length, '| unsell map:', unMap.size);
+      '| fba_inv:', fbaInv.length, '| sell:', sell.length, '| unsell:', unsell.length);
 
-  return { sell, unMap, amzFul, manage, rsv, fbaInv };
+  return { sell, unsell, amzFul, manage, rsv, fbaInv };
 }
 
 // ══════════════════════════════════════════
@@ -1019,8 +940,8 @@ function buildFbaInvAvailMap(fbaInv){
 // ══════════════════════════════════════════
 // MERGE
 // ══════════════════════════════════════════
-function mergeData(sell, unMap, amzFul, manage, rsv, fbaInv){
-  step('Merging by ASIN…');
+function mergeData(sell, unsell, amzFul, manage, rsv, fbaInv){
+  step('Matching by ASIN…');
 
   // ── Build FBA maps ──
   const {fbaAvailMap, fbaUnsellMap, fbaSkuMap} = buildAmzFulMaps(amzFul);
@@ -1035,20 +956,30 @@ function mergeData(sell, unMap, amzFul, manage, rsv, fbaInv){
     asin: detectCol(sh, ['asin']),
     sku:  detectCol(sh, ['sku','msku','sellersku','merchantsku']),
     qty:  detectCol(sh, ['sellable stock','sellablestock','sellable','sellableqty','availableqty','quantity','qty','stock','units','available']),
+    cost: detectCol(sh, ['unit cost']),
   };
 
-  const sellMap = new Map(), sellSku = new Map();
-  if(sc.asin && sc.qty){
-    for(const row of sell){
-      const asin = norm(row[sc.asin]);
-      if(!asin || asin==='-' || asin==='ASIN' || ASIN_BLOCKLIST.has(asin)) continue;
-      sellMap.set(asin, (sellMap.get(asin)||0) + toNum(row[sc.qty]));
-      const sku = str(row[sc.sku]||'');
-      if(sku && !sellSku.has(asin)) sellSku.set(asin, sku);
+  const sellMap = new Map(), unMap = new Map(), fcName = new Map(), fcCost = new Map();
+  const noAsin = new Map();   // FC rows with no ASIN anywhere, by SKU name
+  const addFC = (map, field, asin, sku, qty, cost) => {
+    if(!asin){
+      if(!qty) return;
+      const k = norm(sku), x = noAsin.get(k) || {sku, sell:0, un:0, cost:0};
+      x[field] += qty; x.cost = x.cost || cost; noAsin.set(k, x);
+      return;
     }
+    map.set(asin, (map.get(asin)||0) + qty);
+    if(sku && !fcName.has(asin)) fcName.set(asin, sku);
+    if(cost > 0 && !fcCost.has(asin)) fcCost.set(asin, cost);
+  };
+  if(!sc.asin || !sc.qty || !sc.sku) dbg('WARNING: Sellable_Inventory needs SKU, ASIN and Sellable Stock headers. Found:', sh.join(', '));
+  else for(const row of sell){
+    const sku = str(row[sc.sku]), asin = fcAsin(row[sc.asin], sku);
+    if((!sku && !asin) || asin==='ASIN' || ASIN_BLOCKLIST.has(asin)) continue;
+    addFC(sellMap, 'sell', asin, sku, toNum(row[sc.qty]), parseFloat(row[sc.cost])||0);
   }
-
-  // unMap already built by parseUnsellable (rightmost date col)
+  for(const x of unsell) addFC(unMap, 'un', x.asin, x.sku, x.qty, x.cost);
+  const costOf = asin => COST_MAP[asin] || fcCost.get(asin) || 0;   // COST_MAP first, then the sheet's Unit Cost
 
   const merged = [];
 
@@ -1057,7 +988,7 @@ function mergeData(sell, unMap, amzFul, manage, rsv, fbaInv){
 
   for(const asin of fbaSet){
     if(ASIN_BLOCKLIST.has(asin)) continue;
-    const sku        = resolveSkuName(asin, fbaSkuMap.get(asin)||'--');
+    const sku        = resolveSkuName(asin, fbaSkuMap.get(asin)||fcName.get(asin)||asin);
     const fbaAvail   = fbaInvAvailMap.has(asin)
                          ? fbaInvAvailMap.get(asin)          // primary: FBA_Inv "available"
                          : (fbaAvailMap.get(asin) || 0);    // fallback: Amz_fulfilled_inv SELLABLE
@@ -1069,11 +1000,11 @@ function mergeData(sell, unMap, amzFul, manage, rsv, fbaInv){
     const fcUnsell   = unMap.get(asin)   ?? 0;
     const onHand     = fcSell + fbaAvail;               // On Hand = FC Sell + FBA Available
     const total      = fcSell + fbaAvail + inbound + fcTransfer;   // Total = FC Sell + FBA Avail + Inbound + FC Transfer
-    const unit_cost  = COST_MAP[asin] || 0;
+    const unit_cost  = costOf(asin);
     const total_cost = unit_cost * total;
-    const issues     = buildIssues({asin, hasFCMatch, isFCOnly:false, fcSell, fbaAvail, fcUnsell, fbaUnsell, total});
+    const issues     = buildIssues({asin, hasFCMatch, isFCOnly:false, fcSell, fbaAvail, fcUnsell, fbaUnsell, total, unit_cost});
     merged.push({
-      sku, asin,
+      sku, asin, fc_name: fcName.get(asin)||'',
       fc_sellable:  hasFCMatch ? fcSell   : 0,
       fc_unsellable:hasFCMatch ? fcUnsell : 0,
       fba_available: fbaAvail,   // raw afn sellable — display col
@@ -1095,17 +1026,17 @@ function mergeData(sell, unMap, amzFul, manage, rsv, fbaInv){
     if(fbaSet.has(asin)) continue;
     const fcSell    = sellMap.get(asin) ?? 0;
     const fcUnsell  = unMap.get(asin)   ?? 0;
-    const sku       = resolveSkuName(asin, sellSku.get(asin)||'--');
+    const sku       = resolveSkuName(asin, fcName.get(asin)||asin);
     const fcTransfer= fctMap.get(asin)  || 0;
     const inbound   = ibMap.get(asin)   || 0;
     const fbaAvail  = fbaAvailMap.get(asin) || 0;
     const onHand    = fcSell + fbaAvail;               // On Hand = FC Sell + FBA Available
     const total     = fcSell + fbaAvail + inbound + fcTransfer;   // Total = FC Sell + FBA Avail + Inbound + FC Transfer
-    const unit_cost = COST_MAP[asin] || 0;
+    const unit_cost = costOf(asin);
     const total_cost= unit_cost * total;
-    const issues    = buildIssues({asin, hasFCMatch:true, isFCOnly:true, fcSell, fbaAvail, fcUnsell, fbaUnsell:0, total});
+    const issues    = buildIssues({asin, hasFCMatch:true, isFCOnly:true, fcSell, fbaAvail, fcUnsell, fbaUnsell:0, total, unit_cost});
     merged.push({
-      sku, asin,
+      sku, asin, fc_name: fcName.get(asin)||'',
       fc_sellable:  fcSell,
       fc_unsellable:fcUnsell,
       fba_available:0,
@@ -1120,6 +1051,13 @@ function mergeData(sell, unMap, amzFul, manage, rsv, fbaInv){
     });
   }
 
+  // FC rows with no ASIN: nothing to match on, so each stays its own row and still counts
+  for(const x of noAsin.values()){
+    const issues = [{type:'na', label:'No ASIN', msg:`"${x.sku}" has FC stock but no ASIN in the FC workbook. Add one so it joins its FBA row.`}];
+    merged.push({sku:x.sku, asin:'', fc_name:x.sku, fc_sellable:x.sell, fc_unsellable:x.un, fba_available:0, fba_unsellable:0, inbound:0,
+      fc_transfer:0, on_hand:x.sell, total:x.sell, unit_cost:x.cost, total_cost:x.cost*x.sell, hasFCMatch:true, source:'no-asin', issues, issue_count:1});
+  }
+
   dbg('Merged (after blocklist):', merged.length);
   return merged;
 }
@@ -1127,13 +1065,13 @@ function mergeData(sell, unMap, amzFul, manage, rsv, fbaInv){
 // ══════════════════════════════════════════
 // ISSUE BUILDER
 // ══════════════════════════════════════════
-function buildIssues({asin, hasFCMatch, isFCOnly, fcSell, fbaAvail, fcUnsell, fbaUnsell, total}){
+function buildIssues({asin, hasFCMatch, isFCOnly, fcSell, fbaAvail, fcUnsell, fbaUnsell, total, unit_cost}){
   const issues = [];
   if(asin && !SKU_MAP[asin]){
     issues.push({type:'nm', label:'No SKU Map', msg:`ASIN ${asin} is not in SKU_MAP. Name shown is raw seller-sku from sheet. Add an entry to SKU_MAP.`});
   }
-  if(asin && !COST_MAP[asin]){
-    issues.push({type:'nc', label:'No Cost', msg:`ASIN ${asin} has no unit cost in COST_MAP. Total Cost counts it as ₹0.`});
+  if(asin && !unit_cost){
+    issues.push({type:'nc', label:'No Cost', msg:`ASIN ${asin} has no unit cost in COST_MAP or the FC sheets. Total Cost counts it as ₹0.`});
   }
   if(!hasFCMatch){
     issues.push({type:'mm', label:'ASIN Mismatch', msg:'This ASIN is in FBA inventory but not found in any FC sheet. FC Sellable and Unsellable will show as 0.'});
@@ -1157,208 +1095,180 @@ function buildIssues({asin, hasFCMatch, isFCOnly, fcSell, fbaAvail, fcUnsell, fb
 }
 
 // ══════════════════════════════════════════
-// KPIs
+// SUMMARY (balance, unsellable, attention)
 // ══════════════════════════════════════════
+const POOLS = [
+  {key:'fc_sellable',   name:'FC warehouse',  color:'#1b4ddb'},
+  {key:'fba_available', name:'FBA available', color:'#00a88b'},
+  {key:'fc_transfer',   name:'FC transfer',   color:'#7a52e0'},
+  {key:'inbound',       name:'Inbound to FBA',color:'#e89a00'},
+];
+const ISSUES = [
+  ['ls','Low or out of stock','Fewer than 50 sellable units'],
+  ['hu','High unsellable','Unsellable is over 40% of sellable'],
+  ['mm','Not in FC sheets','In FBA, no matching FC row'],
+  ['fo','FC only','In FC sheets, no FBA record'],
+  ['nm','Unmapped','No SKU name or unit cost in the maps'],
+  ['na','No ASIN','FC rows that need an ASIN'],
+];
+const sumOf = (rows,k) => rows.reduce((s,r) => s+r[k], 0);
+const fmtDay = d => d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const plural = (n,w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
+const hasIssue = (r,t) => r.issues.some(i => i.type===t || (t==='nm' && i.type==='nc'));
+
 function renderKPIs(rows){
-  set('k0', rows.reduce((s,r) => s+r.total, 0).toLocaleString());
-  set('k1', rows.reduce((s,r) => s+r.fc_sellable, 0).toLocaleString());
-  set('k2', rows.reduce((s,r) => s+r.fba_available, 0).toLocaleString());
-  set('k_onhand', rows.reduce((s,r) => s+r.on_hand, 0).toLocaleString());
-  set('k_fct',    rows.reduce((s,r) => s+r.fc_transfer, 0).toLocaleString());
-  set('k3', rows.reduce((s,r) => s+r.fc_unsellable+r.fba_unsellable, 0).toLocaleString());
-  set('k4', rows.filter(r => r.total >= 0 && r.total < 50).length.toLocaleString());
-  set('k5', rows.filter(r => r.issue_count > 0).length.toLocaleString());
-  const totalCost = rows.reduce((s,r) => s+r.total_cost, 0);
-  set('k6', fmtCur(totalCost));
-  $('k6').title = fmtCurFull(totalCost);
+  const total = sumOf(rows,'total'), onHand = sumOf(rows,'on_hand'), cost = sumOf(rows,'total_cost');
+  const noCost = rows.filter(r => r.total>0 && !r.unit_cost).length;
+  set('k0', total.toLocaleString());
+  set('k6', fmtCur(cost)); $('k6').title = fmtCurFull(cost);
+  set('k6n', noCost ? `Excludes ${plural(noCost,'product')} with no unit cost` : '');
+  set('k4', rows.filter(r => r.asin && r.total>=0 && r.total<50).length.toLocaleString());
+  set('k5', rows.filter(r => r.issue_count>0).length.toLocaleString());
+
+  const grow = n => `flex:${Math.max(n,0)} 1 0`;
+  $('brackets').innerHTML =
+    `<div class="brk" style="${grow(onHand)}">On hand<b>${onHand.toLocaleString()}</b></div>`+
+    `<div class="brk" style="${grow(total-onHand)}">On the way<b>${(total-onHand).toLocaleString()}</b></div>`;
+  $('split').innerHTML = POOLS.map(p => `<i style="${grow(sumOf(rows,p.key))};background:${p.color}"></i>`).join('');
+  $('pools').innerHTML = POOLS.map(p => {
+    const n = sumOf(rows,p.key);
+    return `<div><div class="pool-n"><span class="sw" style="background:${p.color}"></span>${p.name}</div>
+      <div class="pool-v">${n.toLocaleString()}<small>${total?(n/total*100).toFixed(1):0}%</small></div></div>`;
+  }).join('');
+  $('leg').innerHTML = POOLS.map(p => `<span><i class="sw" style="background:${p.color}"></i>${p.name}</span>`).join('');
+  const noFC = !rows.some(r => r.fc_sellable || r.fc_unsellable);
+  $('fcwarn').style.display = noFC ? 'block' : 'none';
+  renderUnsellable(rows);
+  renderAttention(rows);
+}
+
+function renderUnsellable(rows){
+  const fc = sumOf(rows,'fc_unsellable'), fba = sumOf(rows,'fba_unsellable'), m = unMeta, s = m.series;
+  set('k3', (fc+fba).toLocaleString()); set('un-fc', fc.toLocaleString()); set('un-fba', fba.toLocaleString());
+  set('un-asof', m.asOf ? `Last FC entry ${fmtDay(m.asOf)}` : '');
+  $('ctrend').parentNode.style.display = s.length ? '' : 'none';
+  if(s.length>1){
+    const d = s[s.length-1].qty - s[0].qty;
+    set('un-chg', d ? `${d>0?'Up':'Down'} ${Math.abs(d).toLocaleString()} since ${fmtDay(s[0].day)}` : `No change since ${fmtDay(s[0].day)}`);
+  }
+  const notes = [], warn = t => notes.push(`<li class="warn">${t}</li>`), info = t => notes.push(`<li>${t}</li>`);
+  if(m.error) warn(`FC unsellable can't be read: ${esc(m.error)}`);
+  if(m.negative.length) warn(`${plural(m.negative.length,'product')} below zero, so more units were recovered or removed than recorded: ${m.negative.map(x=>`${esc(x.sku)} (${x.qty})`).join(', ')}.`);
+  if(m.ledgerGap) warn(`Transactions add up to ${m.ledgerGap.ledger.toLocaleString()} but Unsellable_Inventory shows ${m.ledgerGap.sheet.toLocaleString()}. Check the formulas in its Unsellable Stock column.`);
+  const na = rows.filter(r => !r.asin && r.fc_unsellable);
+  if(na.length) info(`Includes ${plural(sumOf(na,'fc_unsellable'),'unit')} with no ASIN in the sheet: ${na.map(r=>`${esc(r.sku)} (${r.fc_unsellable})`).join(', ')}.`);
+  $('un-notes').innerHTML = notes.join('');
+}
+
+function renderAttention(rows){
+  $('att').innerHTML = ISSUES.map(([t,name,sub]) => {
+    const n = rows.filter(r => hasIssue(r,t)).length;
+    return n ? `<li><button id="at${t}" aria-pressed="false" onclick="toggleChip('${t}');$('tblsec').scrollIntoView()"><span>${name}<small>${sub}</small></span><b>${n}</b></button></li>` : '';
+  }).join('');
 }
 
 // ══════════════════════════════════════════
 // CHARTS
 // ══════════════════════════════════════════
 function renderCharts(rows){
-  const top15 = [...rows]
-    .filter(r => r.fc_sellable>0 || r.on_hand>0 || r.fc_transfer>0)
-    .sort((a,b) => (b.fc_sellable+b.on_hand) - (a.fc_sellable+a.on_hand))
-    .slice(0,15);
-  const labels = top15.map(r => { const s=str(r.sku); return s.length>16 ? s.slice(0,15)+'…' : s; });
+  Chart.defaults.font.family = "'Anek Latin',system-ui,sans-serif";
+  Chart.defaults.font.size = 13;
+  Chart.defaults.color = '#4a5a73';
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) Chart.defaults.animation = false;
+  const grid = '#e9eef4';
+  const tip = {backgroundColor:'#0c1b33', padding:10, cornerRadius:8, boxPadding:4, titleFont:{weight:600}};
+  const max = innerWidth<700 ? 18 : 26, cut = s => s.length>max ? s.slice(0,max-1)+'…' : s;
+  const hbar = (fmt) => ({
+    indexAxis:'y', responsive:true, maintainAspectRatio:false, interaction:{mode:'index',axis:'y',intersect:false},
+    scales:{
+      x:{stacked:true, border:{display:false}, grid:{color:grid}, ticks:{maxTicksLimit:6, callback:fmt}},
+      y:{stacked:true, border:{display:false}, grid:{display:false}, ticks:{autoSkip:false, color:'#0c1b33'}}
+    }
+  });
 
+  const s = unMeta.series;
+  if(trendChart) trendChart.destroy();
+  trendChart = new Chart($('ctrend'),{
+    type:'line',
+    data:{labels:s.map(x=>fmtDay(x.day)), datasets:[{data:s.map(x=>x.qty), borderColor:'#c93030', backgroundColor:'#c93030', borderWidth:2, stepped:true,
+      pointRadius:s.map((_,i)=>i===s.length-1?4:0), pointHoverRadius:5, pointBorderColor:'#fff', pointBorderWidth:2, clip:8}]},
+    options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false}, tooltip:{...tip, displayColors:false, callbacks:{label:c=>`${c.raw.toLocaleString()} units`}}},
+      scales:{x:{border:{display:false}, grid:{display:false}, ticks:{maxTicksLimit:7, maxRotation:0}},
+              y:{border:{display:false}, grid:{color:grid}, ticks:{maxTicksLimit:5, precision:0}, grace:'10%'}}}
+  });
+
+  const top = [...rows].filter(r=>r.total>0).sort((a,b)=>b.total-a.total).slice(0,15);
   if(barChart) barChart.destroy();
-  barChart = new Chart($('cbar').getContext('2d'),{
-    type:'bar',
-    data:{labels, datasets:[
-      {label:'FC Sellable', data:top15.map(r=>r.fc_sellable), backgroundColor:'rgba(99,102,241,0.8)', borderColor:'#6366f1', borderWidth:1, borderRadius:4, borderSkipped:false},
-      {label:'On Hand',     data:top15.map(r=>r.on_hand),     backgroundColor:'rgba(196,181,253,0.8)', borderColor:'#c4b5fd', borderWidth:1, borderRadius:4, borderSkipped:false},
-      {label:'FC Transfer', data:top15.map(r=>r.fc_transfer), backgroundColor:'rgba(94,234,212,0.8)', borderColor:'#5eead4', borderWidth:1, borderRadius:4, borderSkipped:false},
-    ]},
-    options:{
-      responsive:true, maintainAspectRatio:false,
-      interaction:{mode:'index', intersect:false},
-      plugins:{
-        legend:{display:false},
-        tooltip:{backgroundColor:'#0a0b10', borderColor:'#2a2d3e', borderWidth:1, titleColor:'#e8eaf6', bodyColor:'#9395a5', padding:10,
-          callbacks:{title:items=>top15[items[0].dataIndex].sku}},
-      },
-      scales:{
-        x:{grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#5f6170', font:{size:10,family:'IBM Plex Mono'}, maxRotation:35}},
-        y:{grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#5f6170', font:{size:10,family:'IBM Plex Mono'}}},
-      }
-    }
-  });
+  const o1 = hbar(v=>v.toLocaleString());
+  o1.plugins = {legend:{display:false}, tooltip:{...tip, callbacks:{title:i=>top[i[0].dataIndex].sku, label:c=>`${c.dataset.label}: ${c.raw.toLocaleString()}`, footer:i=>`Total: ${top[i[0].dataIndex].total.toLocaleString()}`}}};
+  barChart = new Chart($('cbar'),{type:'bar', options:o1,
+    data:{labels:top.map(r=>cut(r.sku)), datasets:POOLS.map(p=>({label:p.name, data:top.map(r=>r[p.key]), backgroundColor:p.color, maxBarThickness:16, borderColor:'#fff', borderWidth:{right:1.5}, borderSkipped:false}))}});
 
-  const fcUn  = rows.reduce((s,r) => s+r.fc_unsellable, 0);
-  const fbaUn = rows.reduce((s,r) => s+r.fba_unsellable, 0);
-  const grand = fcUn + fbaUn;
-  set('dtotal', grand.toLocaleString());
-  set('dl0', `FC — ${fcUn.toLocaleString()}`);
-  set('dl1', `FBA — ${fbaUn.toLocaleString()}`);
-
-  if(donutChart) donutChart.destroy();
-  const hasD = grand > 0;
-  donutChart = new Chart($('cdonut').getContext('2d'),{
-    type:'doughnut',
-    data:{
-      labels:['FC Unsellable','FBA Unsellable'],
-      datasets:[{data:hasD?[fcUn,fbaUn]:[1,1], backgroundColor:hasD?['rgba(167,139,250,0.85)','rgba(245,158,11,0.85)']:['rgba(60,63,90,0.4)','rgba(60,63,90,0.4)'], borderColor:'#1e2130', borderWidth:2, hoverOffset:6}]
-    },
-    options:{responsive:true, maintainAspectRatio:false, cutout:'70%', plugins:{legend:{display:false}, tooltip:{enabled:hasD, backgroundColor:'#0a0b10', borderColor:'#2a2d3e', borderWidth:1, titleColor:'#e8eaf6', bodyColor:'#9395a5', padding:10}}}
-  });
-
-  const costRows  = [...rows].filter(r=>r.total_cost>0).sort((a,b)=>b.total_cost-a.total_cost).slice(0,15);
-  const costLabels= costRows.map(r=>{ const s=str(r.sku); return s.length>16?s.slice(0,15)+'…':s; });
-
+  const cr = [...rows].filter(r=>r.total_cost>0).sort((a,b)=>b.total_cost-a.total_cost).slice(0,15);
+  const all = sumOf(rows,'total_cost');
+  set('cost-sub', all ? `These ${cr.length} hold ${Math.floor(sumOf(cr,'total_cost')/all*100)}% of stock value` : 'No unit costs found');
   if(costBarChart) costBarChart.destroy();
-  costBarChart = new Chart($('ccostbar').getContext('2d'),{
-    type:'bar',
-    data:{labels:costLabels, datasets:[{
-      label:'Total Cost (₹)',
-      data:costRows.map(r=>r.total_cost),
-      backgroundColor:'rgba(20,184,166,0.75)', borderColor:'#14b8a6', borderWidth:1, borderRadius:4, borderSkipped:false
-    }]},
-    options:{
-      responsive:true, maintainAspectRatio:false,
-      plugins:{
-        legend:{display:false},
-        tooltip:{backgroundColor:'#0a0b10', borderColor:'#2a2d3e', borderWidth:1, titleColor:'#e8eaf6', bodyColor:'#9395a5', padding:10,
-          callbacks:{
-            title:items=>costRows[items[0].dataIndex].sku,
-            label:items=>`₹${items.raw.toLocaleString('en-IN',{maximumFractionDigits:0})} (${costRows[items.dataIndex].total} units × ₹${costRows[items.dataIndex].unit_cost.toLocaleString('en-IN')})`
-          }
-        },
-      },
-      scales:{
-        x:{grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#5f6170', font:{size:10,family:'IBM Plex Mono'}, maxRotation:35}},
-        y:{grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#5f6170', font:{size:10,family:'IBM Plex Mono'}, callback:v=>fmtCur(v)}},
-      }
-    }
-  });
-
-  const top10cost = [...rows].filter(r=>r.unit_cost>0).sort((a,b)=>b.unit_cost-a.unit_cost).slice(0,10);
-  const totalPortfolioCost = rows.reduce((s,r) => s+r.total_cost, 0);
-  set('dctotal', fmtCur(totalPortfolioCost));
-
-  const donutColors = ['#14b8a6','#6366f1','#f59e0b','#38bdf8','#a78bfa','#22c55e','#ef4444','#fb923c','#e879f9','#64748b'];
-
-  if(costDonutChart) costDonutChart.destroy();
-  const hasCost = top10cost.some(r=>r.total_cost>0);
-  costDonutChart = new Chart($('ccostdonut').getContext('2d'),{
-    type:'doughnut',
-    data:{
-      labels:top10cost.map(r=>r.sku),
-      datasets:[{
-        data:hasCost ? top10cost.map(r=>r.total_cost>0?r.total_cost:0.001) : [1],
-        backgroundColor:hasCost ? donutColors.slice(0,top10cost.length) : ['rgba(60,63,90,0.4)'],
-        borderColor:'#1e2130', borderWidth:2, hoverOffset:6
-      }]
-    },
-    options:{responsive:true, maintainAspectRatio:false, cutout:'65%', plugins:{
-      legend:{display:false},
-      tooltip:{enabled:hasCost, backgroundColor:'#0a0b10', borderColor:'#2a2d3e', borderWidth:1, titleColor:'#e8eaf6', bodyColor:'#9395a5', padding:10,
-        callbacks:{
-          label:ctx=>`₹${ctx.raw.toLocaleString('en-IN',{maximumFractionDigits:0})} (${totalPortfolioCost>0?Math.round(ctx.raw/totalPortfolioCost*100):0}%)`
-        }
-      }
-    }}
-  });
-
-  const leg = $('costdonutlegend');
-  leg.innerHTML = top10cost.map((r,i) => `
-    <div class="dl-item">
-      <div class="dl-sw" style="background:${donutColors[i]}"></div>
-      <span style="font-size:.63rem;color:var(--text2);">${r.sku.length>18?r.sku.slice(0,17)+'…':r.sku}</span>
-    </div>`).join('');
+  const o2 = hbar(v=>fmtCur(v));
+  o2.plugins = {legend:{display:false}, tooltip:{...tip, displayColors:false, callbacks:{title:i=>cr[i[0].dataIndex].sku,
+    label:c=>{ const r=cr[c.dataIndex]; return [`${fmtCurFull(Math.round(r.total_cost))} (${(r.total_cost/all*100).toFixed(1)}% of total)`, `${r.total.toLocaleString()} units at ${fmtCurFull(r.unit_cost)}`]; }}}};
+  costBarChart = new Chart($('ccostbar'),{type:'bar', options:o2,
+    data:{labels:cr.map(r=>cut(r.sku)), datasets:[{data:cr.map(r=>r.total_cost), backgroundColor:'#1b4ddb', borderRadius:4, maxBarThickness:16}]}});
 }
 
 // ══════════════════════════════════════════
 // TABLE
 // ══════════════════════════════════════════
+const COLS = [
+  ['sku','SKU'],['asin','ASIN'],['fc_sellable','FC sellable',1],['fc_unsellable','FC unsellable',1],['fba_available','FBA available',1],
+  ['fba_unsellable','FBA unsellable',1],['inbound','Inbound',1],['fc_transfer','FC transfer',1],['on_hand','On hand',1],['total','Total',1],
+  ['unit_cost','Unit cost',1],['total_cost','Total cost',1],['issue_count','Status'],
+];
+$('thead').innerHTML = COLS.map(([k,n,num]) => `<th${num?' class="num"':''} data-col="${k}"><button onclick="sortBy('${k}')">${n}<span class="sarr"></span></button></th>`).join('');
+
 function renderTable(rows){
-  const tbody = $('tbody');
-  set('rbadge', `${rows.length.toLocaleString()} rows`);
-  set('tfc', `Showing ${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()} entries`);
+  set('rbadge', plural(rows.length,'row'));
+  set('tfc', `Showing ${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()}`);
   if(!rows.length){
-    tbody.innerHTML = `<tr><td colspan="13"><div class="empty"><div class="ei">📦</div><p>No rows match the current filter.</p></div></td></tr>`;
+    $('tbody').innerHTML = `<tr><td colspan="13"><div class="empty">No products match. Clear the search or a filter to see more.</div></td></tr>`;
     return;
   }
-  tbody.innerHTML = rows.map(r => {
-    const tc = r.total < 50 && r.total >= 0 ? 'ntot low' : 'ntot';
-    const unitCostHtml  = r.unit_cost  > 0 ? `<td class="td-cost compact">${fmtCurFull(r.unit_cost)}</td>`  : `<td class="td-cost z compact">—</td>`;
-    const totalCostHtml = r.total_cost > 0 ? `<td class="td-cost">${fmtCurFull(r.total_cost)}</td>` : `<td class="td-cost z">—</td>`;
-    const fctClass  = r.fc_transfer > 0 ? 'n fct compact' : 'n fct z compact';
-    const ibClass   = r.inbound     > 0 ? 'n ib compact'  : 'n ib z compact';
-    const onhClass  = r.on_hand     > 0 ? 'n onh compact' : 'n onh z compact';
-    return `<tr>
-      <td class="td-sku" title="${esc(r.sku)}">${esc(r.sku)}</td>
-      <td class="td-asin">${esc(r.asin)}</td>
-      <td class="n compact ${r.fc_sellable>0?'g':r.fc_sellable===0?'z':''}">${r.fc_sellable.toLocaleString()}</td>
-      <td class="n compact ${r.fc_unsellable>0?'w':'z'}">${r.fc_unsellable.toLocaleString()}</td>
-      <td class="n compact ${r.fba_available>0?'g':'z'}">${r.fba_available.toLocaleString()}</td>
-      <td class="n compact ${r.fba_unsellable>0?'w':'z'}">${r.fba_unsellable.toLocaleString()}</td>
-      <td class="${ibClass}">${r.inbound > 0 ? r.inbound.toLocaleString() : '—'}</td>
-      <td class="${fctClass}">${r.fc_transfer > 0 ? r.fc_transfer.toLocaleString() : '—'}</td>
-      <td class="${onhClass}">${r.on_hand > 0 ? r.on_hand.toLocaleString() : '—'}</td>
-      <td class="${tc} compact">${r.total.toLocaleString()}</td>
-      ${unitCostHtml}
-      ${totalCostHtml}
-      <td class="td-st">${badgeHtml(r)}</td>
-    </tr>`;
-  }).join('');
-
-  tbody.querySelectorAll('.th').forEach(el => {
-    el.addEventListener('click', e => {
-      e.stopPropagation();
-      const was = el.classList.contains('to');
-      document.querySelectorAll('.th.to').forEach(x => x.classList.remove('to'));
-      if(!was) el.classList.add('to');
-    });
-  });
+  const n = (v,c='') => `<td class="num ${v?c:'z'}">${v.toLocaleString()}</td>`;
+  const cur = v => `<td class="num ${v?'':'z'}">${v?fmtCurFull(v):'—'}</td>`;
+  $('tbody').innerHTML = rows.map(r => `<tr>
+    <td title="${esc(r.sku)}${r.fc_name&&r.fc_name!==r.sku?`\nFC sheet: ${esc(r.fc_name)}`:''}">${esc(r.sku)}</td><td class="asin${r.asin?'':' z'}">${esc(r.asin)||'—'}</td>
+    ${n(r.fc_sellable)}${n(r.fc_unsellable,'un')}${n(r.fba_available)}${n(r.fba_unsellable,'un')}${n(r.inbound)}${n(r.fc_transfer)}${n(r.on_hand)}${n(r.total,'tot')}
+    ${cur(r.unit_cost)}${cur(r.total_cost)}
+    <td><div class="tags">${r.issues.map(i=>`<button class="tag ${i.type}" data-tip="${esc(i.msg)}">${esc(i.label)}</button>`).join('')}</div></td>
+  </tr>`).join('');
 }
 
-function badgeHtml(r){
-  if(!r.issues||!r.issues.length) return '';
-  return '<div class="iw">'+r.issues.map(iss=>`
-    <span class="th" tabindex="0">
-      <span class="ibadge ${iss.type}">${iss.type==='mm'?'⚠':`${iss.type==='fo'?'◈':iss.type==='ls'?'↓':(iss.type==='nm'||iss.type==='nc')?'?':'↑'} ${esc(iss.label)}`}</span>
-      <div class="tb"><div class="tb-t">${esc(iss.label)}</div>${esc(iss.msg)}</div>
-    </span>`).join('')+'</div>';
+// one shared tooltip, so the scrolling table can't clip it
+function showTip(el){
+  const t = $('tip'); t.textContent = el.dataset.tip; t.style.display = 'block';
+  const b = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = Math.max(8, Math.min(b.left, innerWidth-w-8))+'px';
+  t.style.top  = (b.top-h-8 < 8 ? b.bottom+8 : b.top-h-8)+'px';
 }
-
-document.addEventListener('click', () => document.querySelectorAll('.th.to').forEach(x => x.classList.remove('to')));
+const hideTip = () => { $('tip').style.display = 'none'; };
+for(const ev of ['mouseover','focusin','click']) document.addEventListener(ev, e => { const el = e.target.closest?.('[data-tip]'); el ? showTip(el) : hideTip(); });
+document.addEventListener('focusout', hideTip);
+document.addEventListener('scroll', hideTip, true);
 
 // ══════════════════════════════════════════
 // UNMAPPED ASIN ALERT
 // ══════════════════════════════════════════
 let umNoSku=[], umNoCost=[];
 function renderUnmapped(rows){
-  umNoSku  = rows.filter(r => !SKU_MAP[r.asin]);
-  umNoCost = rows.filter(r => !COST_MAP[r.asin]);
+  umNoSku  = rows.filter(r => r.asin && !SKU_MAP[r.asin]);
+  umNoCost = rows.filter(r => r.asin && !r.unit_cost);
   const box = $('unmapped');
   if(!umNoSku.length && !umNoCost.length){ box.style.display='none'; return; }
-  set('um-t', `⚠ Unmapped ASINs — ${umNoSku.length} missing SKU name · ${umNoCost.length} missing unit cost`);
-  const line = r => `<b>${esc(r.asin)}</b> · ${esc(r.sku)} · total ${r.total.toLocaleString()}`;
+  set('um-t', `Unmapped ASINs: ${umNoSku.length} without a SKU name, ${umNoCost.length} without a unit cost`);
+  const line = r => `<b>${esc(r.asin)}</b> ${esc(r.sku)}, ${r.total.toLocaleString()} units`;
   $('um-list').innerHTML =
-    (umNoSku.length  ? `<div style="color:#facc15;">Not in SKU_MAP (${umNoSku.length})</div>${umNoSku.map(line).join('<br>')}` : '') +
-    (umNoCost.length ? `<div style="color:#facc15;margin-top:8px;">Not in COST_MAP (${umNoCost.length})</div>${umNoCost.map(line).join('<br>')}` : '');
+    (umNoSku.length  ? `<div>Not in SKU_MAP (${umNoSku.length})</div>${umNoSku.map(line).join('<br>')}` : '') +
+    (umNoCost.length ? `<div>Not in COST_MAP (${umNoCost.length})</div>${umNoCost.map(line).join('<br>')}` : '');
   box.style.display = 'block';
   dbg('Unmapped → no SKU_MAP:', umNoSku.map(r=>r.asin).join(', ') || 'none');
   dbg('Unmapped → no COST_MAP:', umNoCost.map(r=>r.asin).join(', ') || 'none');
@@ -1390,7 +1300,8 @@ function applyFilters(){
   if(chips.has('hu')) rows = rows.filter(r => r.issues.some(i => i.type==='hu'));
   if(chips.has('fo')) rows = rows.filter(r => r.issues.some(i => i.type==='fo'));
   if(chips.has('nm')) rows = rows.filter(r => r.issues.some(i => i.type==='nm'||i.type==='nc'));
-  if(q) rows = rows.filter(r => r.sku.toLowerCase().includes(q) || r.asin.toLowerCase().includes(q));
+  if(chips.has('na')) rows = rows.filter(r => r.issues.some(i => i.type==='na'));
+  if(q) rows = rows.filter(r => r.sku.toLowerCase().includes(q) || r.fc_name.toLowerCase().includes(q) || r.asin.toLowerCase().includes(q));
   if(sortCol){
     rows.sort((a,b) => {
       const av=a[sortCol], bv=b[sortCol];
@@ -1403,23 +1314,26 @@ function applyFilters(){
 
 function toggleChip(name){
   chips.has(name) ? chips.delete(name) : chips.add(name);
-  const map = {mm:'r', ls:'o', hu:'p', fo:'b', nm:'y'};
-  for(const [n,cls] of Object.entries(map)){
-    const el = $('ch'+n);
-    if(!el) continue;
-    el.className = 'chip';
-    if(chips.has(n)) el.classList.add(cls);
+  for(const [n] of ISSUES){
+    $('ch'+n).classList.toggle('on', chips.has(n));
+    $('ch'+n).setAttribute('aria-pressed', chips.has(n));
+    $('at'+n)?.setAttribute('aria-pressed', chips.has(n));
   }
   applyFilters();
 }
 
 function sortBy(col){
   if(sortCol===col) sortDir*=-1; else {sortCol=col; sortDir=-1;}
-  document.querySelectorAll('.sarr').forEach(s => s.textContent='↕');
-  document.querySelectorAll('th').forEach(t => t.classList.remove('srt'));
-  const a = document.querySelector(`.sarr[data-col="${col}"]`);
-  if(a){ a.textContent = sortDir===1?'↑':'↓'; a.closest('th').classList.add('srt'); }
+  markSort();
   applyFilters();
+}
+function markSort(){
+  document.querySelectorAll('#thead th').forEach(t => {
+    const on = t.dataset.col===sortCol;
+    t.classList.toggle('srt', on);
+    t.querySelector('.sarr').textContent = on ? (sortDir===1?'↑':'↓') : '';
+    on ? t.setAttribute('aria-sort', sortDir===1?'ascending':'descending') : t.removeAttribute('aria-sort');
+  });
 }
 
 // ══════════════════════════════════════════
@@ -1429,29 +1343,31 @@ async function boot(){
   const t0 = performance.now();
   try{
     const {abFba, abFc} = await fetchBoth();
-    const {sell, unMap, amzFul, manage, rsv, fbaInv} = parseSheets(abFba, abFc);
-    allRows = mergeData(sell, unMap, amzFul, manage, rsv, fbaInv);
+    const {sell, unsell, amzFul, manage, rsv, fbaInv} = parseSheets(abFba, abFc);
+    allRows = mergeData(sell, unsell, amzFul, manage, rsv, fbaInv);
     filteredRows = [...allRows];
+    $('scr-load').style.display = 'none';
+    $('scr-dash').style.display = 'block';
     renderKPIs(allRows);
     renderCharts(allRows);
     renderUnmapped(allRows);
+    markSort();
     applyFilters();
 
     const dp = $('dbg');
     if(dbgLog.some(l => l.includes('WARNING'))){ dp.textContent='[Debug]\n'+dbgLog.join('\n'); dp.style.display='block'; }
 
-    $('scr-load').style.display = 'none';
-    $('scr-dash').style.display = 'block';
     const ms = ((performance.now()-t0)/1000).toFixed(2);
-    set('last-sync','Last synced: '+new Date().toLocaleString());
-    set('slbl','Live');
+    set('last-sync',new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}));
+    set('slbl','Synced');
     set('tft','Loaded in '+ms+'s');
     $('sdot').className = 'sdot live';
   }catch(err){
     $('scr-load').style.display = 'none';
+    $('scr-dash').style.display = 'none';
     $('scr-err').style.display  = 'block';
     $('errbody').textContent = err.message+'\n\n[Debug Log]\n'+dbgLog.join('\n')+'\n\nNote: Both sheets must be shared as "Anyone with the link can view".';
-    set('slbl','Error');
+    set('slbl','Not synced');
     $('sdot').className = 'sdot err';
   }
 }
@@ -1461,8 +1377,5 @@ boot();
 setInterval(() => { location.reload(); }, 1800000);
 </script>
 
-<footer style="text-align:center;padding:18px 0 22px;font-family:'IBM Plex Mono',monospace;font-size:0.65rem;color:#3a3d50;letter-spacing:0.06em;">
-  Designed and Developed for Helett - 2026 Inventory Dashboard.
-</footer>
 </body>
 </html>
