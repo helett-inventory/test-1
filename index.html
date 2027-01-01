@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Helett Inventory Dashboard</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('helett-theme')||'light'}catch(e){}</script>
+<script>document.documentElement.dataset.theme='dark';try{document.documentElement.dataset.theme=localStorage.getItem('helett-theme')||'dark'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..700&display=swap" rel="stylesheet"/>
@@ -164,6 +164,7 @@ footer{text-align:center;padding:24px;font-size:13.5px;color:var(--ink3)}
 .side p{margin-top:auto;padding:0 10px;font-size:13px;color:var(--ink3)}
 .hdr-r{display:flex;align-items:center;gap:16px}
 .theme{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);font-size:14px;font-weight:500;white-space:nowrap}
+.exp{display:flex;align-items:center;gap:8px} .exp svg{width:16px;height:16px}
 .theme:hover{background:var(--sunken)} .theme svg{width:16px;height:16px}
 section[id],.row[id]{scroll-margin-top:80px}
 .split{transform-origin:left;animation:fill .7s cubic-bezier(.2,.7,.2,1)}
@@ -184,7 +185,7 @@ section[id],.row[id]{scroll-margin-top:80px}
 @media(max-width:700px){
   .wrap{padding:0 16px} #scr-dash{padding-top:22px}
   .pools{grid-template-columns:1fr 1fr} .bal-cost{text-align:left} .brackets{display:none} .split{margin-top:22px}
-  .theme span{display:none} .hdr .sync{font-size:13px}
+  .theme span,.exp span{display:none} .hdr-r{gap:10px} .hdr .sync{font-size:13px}
   .panel{padding:18px 16px} .panel.tbl{padding:0} .tools{padding:16px} .tools h2{width:100%} .tools input{width:100%}
   td:first-child{max-width:150px;padding-left:16px} .foot{padding:12px 16px}
 }
@@ -209,6 +210,7 @@ section[id],.row[id]{scroll-margin-top:80px}
   <h1>Inventory</h1>
   <div class="hdr-r">
     <div class="sync"><span class="sdot" id="sdot"></span><span><span id="slbl">Loading</span> <span id="last-sync"></span></span></div>
+    <button class="btn pri exp" onclick="downloadExcel()" title="Downloads the rows currently shown in the table" aria-label="Export Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span id="exp-l">Export Excel</span></button>
     <button class="theme" id="theme" onclick="toggleTheme()" aria-label="Switch to dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span id="theme-l">Dark mode</span></button>
   </div>
 </div></header>
@@ -278,7 +280,6 @@ section[id],.row[id]{scroll-margin-top:80px}
         <button class="chip" id="chnm" onclick="toggleChip('nm')">Unmapped</button>
         <button class="chip" id="chna" onclick="toggleChip('na')">No ASIN</button>
       </div>
-      <button class="btn pri" onclick="downloadExcel()" title="Downloads the rows currently shown">Export Excel</button>
     </div>
     <div class="scroll" tabindex="0" aria-label="Inventory table">
       <table>
@@ -1089,6 +1090,7 @@ $('thead').innerHTML = COLS.map(([k,n,num]) => `<th${num?' class="num"':''} data
 
 function renderTable(rows){
   set('rbadge', plural(rows.length,'row'));
+  set('exp-l', rows.length===allRows.length ? 'Export Excel' : `Export ${plural(rows.length,'row')}`);
   set('tfc', `Showing ${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()}`);
   if(!rows.length){
     $('tbody').innerHTML = `<tr><td colspan="12"><div class="empty">No products match. Clear the search or a filter to see more.</div></td></tr>`;
