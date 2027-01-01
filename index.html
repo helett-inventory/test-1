@@ -8,8 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..700&display=swap" rel="stylesheet"/>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://docs.google.com" crossorigin/>
 <style>
 :root{
   color-scheme:light;
@@ -61,7 +60,6 @@ h2{font-size:18px}
 .err-b{font-size:14px;color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
 #scr-dash{display:none;padding:32px 0 8px}
 #fcwarn{display:none;background:var(--warn-wash);color:var(--warn);border-radius:10px;padding:12px 18px;margin-bottom:24px}
-#dbg{display:none;background:var(--warn-wash);border-radius:10px;padding:14px 18px;margin-bottom:24px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* balance: the one loud element */
 .bal-top{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
@@ -92,10 +90,6 @@ h2{font-size:18px}
 .un-fig{display:flex;align-items:baseline;gap:8px 28px;flex-wrap:wrap;margin:10px 0 14px}
 .un-fig>strong{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
 .un-fig span{color:var(--ink2)} .un-fig span b{color:var(--ink);font-weight:600}
-.un-cap{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink2);margin-bottom:6px}
-.trend{height:190px;position:relative}
-#sales{display:flex;flex-direction:column}
-.sales{flex:1;min-height:250px;position:relative}
 .notes{list-style:none;margin-top:14px;font-size:14px;color:var(--ink2)}
 .notes li{padding:9px 12px;border-radius:8px;background:var(--sunken);margin-top:6px}
 .notes li.warn{background:var(--warn-wash);color:var(--warn)}
@@ -108,7 +102,6 @@ h2{font-size:18px}
 .att small{display:block;color:var(--ink3);font-size:13.5px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 10px;font-size:14px;color:var(--ink2)}
 .legend span{display:flex;align-items:center;gap:6px}
-.bars{height:470px;position:relative}
 
 /* table */
 .tbl{padding:0;overflow:hidden;scroll-margin-top:76px}
@@ -172,33 +165,26 @@ footer{text-align:center;padding:24px;font-size:13.5px;color:var(--ink3)}
 .hdr-r{display:flex;align-items:center;gap:16px}
 .theme{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);font-size:14px;font-weight:500;white-space:nowrap}
 .theme:hover{background:var(--sunken)} .theme svg{width:16px;height:16px}
-section[id]{scroll-margin-top:80px}
+section[id],.row[id]{scroll-margin-top:80px}
 .split{transform-origin:left;animation:fill .7s cubic-bezier(.2,.7,.2,1)}
 @keyframes fill{from{transform:scaleX(0)}}
 /* figures and bar lists */
-.fig{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:8px 0 14px}
-.fig strong{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
-.fig span{color:var(--ink2)}
 .hb{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:0 12px;align-items:center}
-#best{grid-template-columns:minmax(90px,46%) 1fr auto}
-.hb>*{padding:6px 0}
+.hb>*{padding:7px 0}
 .hb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hb .v{text-align:right;font-weight:600;white-space:nowrap}
 .hb .tr{position:relative;display:flex;gap:2px;height:12px;padding:0;background:var(--track);border-radius:4px}
 .hb .tr i{display:block;height:100%;border-radius:0 4px 4px 0;min-width:2px}
-.hb .tr u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--surface)}
-.mk{width:2px;height:14px;background:var(--ink);display:inline-block}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:28px 36px}
-.two h3{font-size:15px;font-weight:500;color:var(--ink2);margin-bottom:8px}
-.sp{display:flex;align-items:center;justify-content:flex-end;gap:8px} .spark{display:block;flex-shrink:0} .spark path{fill:none;stroke:var(--fba);stroke-width:1.5}
-td.short{color:var(--bad);font-weight:600}
+
+
+
 
 @media(max-width:1100px){.shell{grid-template-columns:minmax(0,1fr)} .side{display:none}}
 @media(max-width:1000px){.row.a,.row.b{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
   .wrap{padding:0 16px} #scr-dash{padding-top:22px}
   .pools{grid-template-columns:1fr 1fr} .bal-cost{text-align:left} .brackets{display:none} .split{margin-top:22px}
-  .two{grid-template-columns:minmax(0,1fr)} .theme span{display:none} .hdr .sync{font-size:13px}
+  .theme span{display:none} .hdr .sync{font-size:13px}
   .panel{padding:18px 16px} .panel.tbl{padding:0} .tools{padding:16px} .tools h2{width:100%} .tools input{width:100%}
   td:first-child{max-width:150px;padding-left:16px} .foot{padding:12px 16px}
 }
@@ -212,7 +198,6 @@ td.short{color:var(--bad);font-weight:600}
   <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="currentColor"/><path d="M7 7v12M10.5 7v12M13 7v12M17 7v12M19.5 7v12" stroke="#fff" stroke-width="1.6"/></svg>Helett</div>
   <nav aria-label="Sections">
     <a href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Overview</a>
-    <a href="#sales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Sales and cover</a>
     <a href="#unsell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/></svg>Unsellable</a>
     <a href="#stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4 9 4v8l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v8"/></svg>Stock and value</a>
     <a href="#tblsec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 10v9"/></svg>Inventory table</a>
@@ -230,7 +215,7 @@ td.short{color:var(--bad);font-weight:600}
 
 <div id="scr-load" role="status">
   <div class="spinner"></div>
-  <div id="lstep">Starting…</div>
+  <div>Loading stock from Google Sheets…</div>
 </div>
 
 <div id="scr-err" role="alert">
@@ -239,7 +224,6 @@ td.short{color:var(--bad);font-weight:600}
 </div>
 
 <main id="scr-dash"><div class="wrap">
-  <div id="dbg"></div>
   <div id="fcwarn">The FC workbook has no stock entered yet, so FC warehouse and FC unsellable show 0. Add "Sellable Opening" and "Unsellable Opening" rows in its Transactions tab.</div>
 
   <!-- Balance -->
@@ -254,10 +238,12 @@ td.short{color:var(--bad);font-weight:600}
   </section>
 
   <div class="row a">
-    <section class="panel" id="sales">
-      <h2>Units ordered per day</h2>
-      <div class="fig"><strong id="sl-n">—</strong><span id="sl-s"></span></div>
-      <div class="sales"><canvas id="csales" role="img" aria-label="Units ordered on Amazon India per day"></canvas></div>
+    <section class="panel" id="unsell">
+      <h2>Unsellable stock</h2>
+      <div class="un-fig"><strong id="k3">—</strong><span>FC warehouse <b id="un-fc">—</b></span><span>Amazon FBA <b id="un-fba">—</b></span></div>
+      <div class="legend"><span><i class="sw" style="background:var(--fc)"></i>FC warehouse</span><span><i class="sw" style="background:var(--fba)"></i>Amazon FBA</span></div>
+      <div class="hb" id="untop"></div>
+      <ul class="notes" id="un-notes"></ul>
     </section>
     <section class="panel">
       <h2>Needs attention</h2>
@@ -266,52 +252,16 @@ td.short{color:var(--bad);font-weight:600}
     </section>
   </div>
 
-  <div class="row a">
-    <section class="panel">
-      <h2>Runs out first</h2>
-      <p class="p-sub">Days of stock left at the last 30 days' sales rate, counting FC, FBA, transfer and inbound</p>
-      <div class="legend"><span><i class="sw" style="background:var(--bad-mark)"></i>Less than air reorder time</span><span><i class="sw" style="background:var(--solo)"></i>Enough to reorder by air</span><span><i class="sw" style="background:var(--mute)"></i>No lead time on file</span><span><i class="mk"></i>Air reorder time</span></div>
-      <div class="hb" id="cover"></div>
-    </section>
-    <section class="panel">
-      <h2>FBA stock age</h2>
-      <div class="fig"><strong id="ag-n">—</strong><span>arrived in the last 30 days</span></div>
-      <div class="hb" id="age"></div>
-      <h2 style="margin-top:22px">Most ordered, last 30 days</h2>
-      <div class="hb" id="best" style="margin-top:8px"></div>
-    </section>
-  </div>
-
-  <div class="row">
-    <section class="panel" id="unsell">
-      <h2>Unsellable stock</h2>
-      <div class="un-fig"><strong id="k3">—</strong><span>FC warehouse <b id="un-fc">—</b></span><span>Amazon FBA <b id="un-fba">—</b></span></div>
-      <div class="two">
-        <div>
-          <h3>Most unsellable products</h3>
-          <div class="legend"><span><i class="sw" style="background:var(--fc)"></i>FC warehouse</span><span><i class="sw" style="background:var(--fba)"></i>Amazon FBA</span></div>
-          <div class="hb" id="untop"></div>
-        </div>
-        <div>
-          <h3>FC unsellable by day</h3>
-          <div class="un-cap"><span id="un-asof"></span><span id="un-chg"></span></div>
-          <div class="trend"><canvas id="ctrend" role="img" aria-label="FC unsellable units by day"></canvas></div>
-          <ul class="notes" id="un-notes"></ul>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <div class="row b" id="stock" style="scroll-margin-top:80px">
+  <div class="row b" id="stock">
     <section class="panel">
       <h2>Most stocked products</h2>
       <div class="legend" id="leg"></div>
-      <div class="bars"><canvas id="cbar" role="img" aria-label="Top 15 products by sellable units; figures are in the inventory table"></canvas></div>
+      <div class="hb" id="topstock"></div>
     </section>
     <section class="panel">
       <h2>Where the money sits</h2>
       <div class="legend"><span id="cost-sub"></span></div>
-      <div class="bars"><canvas id="ccostbar" role="img" aria-label="Top 15 products by stock value; figures are in the inventory table"></canvas></div>
+      <div class="hb" id="topcost"></div>
     </section>
   </div>
 
@@ -359,21 +309,17 @@ td.short{color:var(--bad);font-weight:600}
 // ══════════════════════════════════════════
 // CONFIG
 // ══════════════════════════════════════════
-// FBA workbook — Amz_fulfilled_inv, Manage_FBA_inv, Reserved_inv
-const SHEET_URL    = "https://docs.google.com/spreadsheets/d/1Va-jdWfO2dmO6R-QCnkg9S2YqIWacx9pKfkW3Th-RGw/export?format=xlsx";
-// FC workbook (Inventory_Automation) — Sellable_Inventory, Unsellable_Inventory, Transactions
-const FC_SHEET_URL = "https://docs.google.com/spreadsheets/d/1NHCaPWGKZi7xtNRq4o6Dfmp1T57dXxZL_Q_uYliDOzs/export?format=xlsx";
-
-// FC sheets
-const SH_SELL = "Sellable_Inventory";
-const SH_UN   = "Unsellable_Inventory";
-const SH_TX   = "Transactions";          // dated entries, used for the unsellable trend
-
-// FBA sheets
-const SH_AMZ_FUL  = "Amz_fulfilled_inv";   // SELLABLE/UNSELLABLE condition rows
-const SH_MANAGE   = "Manage_FBA_inv";       // afn-fulfillable-quantity
-const SH_RESERVED = "Reserved_inv";         // reserved_fc-transfers
-const SH_FBA_INV  = "FBA_Inv";             // inbound-quantity
+// Each tab is fetched on its own as CSV, so only these four tabs are downloaded.
+// Both workbooks must be shared as "Anyone with the link: Viewer".
+const FBA_BOOK = "1Va-jdWfO2dmO6R-QCnkg9S2YqIWacx9pKfkW3Th-RGw";   // SCM Feeder
+const FC_BOOK  = "1NHCaPWGKZi7xtNRq4o6Dfmp1T57dXxZL_Q_uYliDOzs";   // Inventory_Automation
+// range starts at the header row; need = headers that must be there
+const TABS = {
+  amzFul: {book:FBA_BOOK, tab:"Amz_fulfilled_inv",    range:"",     need:["asin","Warehouse-Condition-code","Quantity Available"]},
+  fbaInv: {book:FBA_BOOK, tab:"FBA_Inv",              range:"",     need:["asin","available","fc-transfer","inbound-quantity"]},
+  sell:   {book:FC_BOOK,  tab:"Sellable_Inventory",   range:"A2:H", need:["SKU","ASIN","Sellable Stock"]},
+  unsell: {book:FC_BOOK,  tab:"Unsellable_Inventory", range:"A2:F", need:["SKU","ASIN","Unsellable Stock"]},
+};
 
 // ══════════════════════════════════════════
 // ASIN BLOCKLIST
@@ -650,7 +596,6 @@ function resolveSkuName(asin, fallback) {
 let allRows=[], filteredRows=[];
 let sortCol='total', sortDir=-1;
 let chips=new Set();
-let barChart=null, salesChart=null, trendChart=null, costBarChart=null;
 let dbgLog=[];
 
 // ══════════════════════════════════════════
@@ -665,12 +610,19 @@ const esc  = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/
 const fmtCur = v => v>=1e7?'₹'+(v/1e7).toFixed(2)+' Cr':v>=1e5?'₹'+(v/1e5).toFixed(1)+' L':v>=1000?'₹'+(v/1000).toFixed(1)+'K':'₹'+v.toFixed(0);
 const fmtCurFull = v => '₹'+v.toLocaleString('en-IN',{maximumFractionDigits:2});
 function dbg(...a){ const s=a.join(' '); dbgLog.push(s); console.log('[INV]',s); }
-function step(s){ const e=$('lstep'); if(e) e.textContent=s; }
 
 // ══════════════════════════════════════════
 // EXCEL DOWNLOAD
 // ══════════════════════════════════════════
-function downloadExcel(){
+const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+function loadXlsx(){
+  return window.XLSX ? Promise.resolve() : new Promise((ok,no) => {
+    const el = document.createElement('script');
+    el.src = XLSX_URL; el.onload = ok; el.onerror = () => no(new Error('offline'));
+    document.head.appendChild(el);
+  });
+}
+async function downloadExcel(){
   if(!filteredRows||!filteredRows.length){ alert('No data to export.'); return; }
   const exportData = filteredRows.map(r => {
     const flags = r.issues && r.issues.length ? r.issues.map(i=>i.label).join(', ') : 'OK';
@@ -690,6 +642,7 @@ function downloadExcel(){
       'Status Flags':     flags
     };
   });
+  try{ await loadXlsx(); }catch(e){ alert('The Excel library could not be downloaded. Check your connection and try again.'); return; }
   const ws = XLSX.utils.json_to_sheet(exportData);
   ws['!cols'] = [{wch:40},{wch:16},{wch:12},{wch:14},{wch:13},{wch:14},{wch:13},{wch:13},{wch:10},{wch:14},{wch:14},{wch:16},{wch:35}];
   const wb = XLSX.utils.book_new();
@@ -699,181 +652,42 @@ function downloadExcel(){
 }
 
 // ══════════════════════════════════════════
-// FETCH — parallel
+// FETCH
 // ══════════════════════════════════════════
-async function fetchBoth(){
-  step('Fetching the FBA and FC spreadsheets…');
-  const [rFba, rFc] = await Promise.all([
-    fetch(SHEET_URL),
-    fetch(FC_SHEET_URL)
-  ]);
-  if(!rFba.ok) throw new Error(`FBA sheet HTTP ${rFba.status} ${rFba.statusText}`);
-  if(!rFc.ok)  throw new Error(`FC sheet HTTP ${rFc.status} ${rFc.statusText}`);
-  const [abFba, abFc] = await Promise.all([rFba.arrayBuffer(), rFc.arrayBuffer()]);
-  dbg('FBA bytes:', abFba.byteLength, '| FC bytes:', abFc.byteLength);
-  return {abFba, abFc};
-}
-
-// ══════════════════════════════════════════
-// PARSE
-// ══════════════════════════════════════════
-function findSheet(wb, name){
-  const lo = name.toLowerCase().replace(/[^a-z0-9]/g,'');
-  return wb.SheetNames.find(s => s.toLowerCase() === name.toLowerCase())
-      || wb.SheetNames.find(s => s.toLowerCase().replace(/[^a-z0-9]/g,'') === lo)
-      || wb.SheetNames.find(s => s.toLowerCase().replace(/[^a-z0-9]/g,'').includes(lo.slice(0,6)))
-      || null;
-}
-
-function sheetToRows(ws){
-  if(!ws||!ws['!ref']) return [];
-  const range = XLSX.utils.decode_range(ws['!ref']);
-  let hRow = range.s.r;
-  outer:for(let r=range.s.r; r<=Math.min(range.s.r+8,range.e.r); r++){
-    for(let c=range.s.c; c<=range.e.c; c++){
-      const cell = ws[XLSX.utils.encode_cell({r,c})];
-      if(cell && String(cell.v||'').toLowerCase().match(/\basin\b|^sku$/)){hRow=r; break outer;}
+function parseCSV(text){
+  const rows = [[]]; let cell = '', quoted = false;
+  for(let i=0; i<text.length; i++){
+    const c = text[i];
+    if(quoted){
+      if(c !== '"') cell += c;
+      else if(text[i+1] === '"'){ cell += '"'; i++; }
+      else quoted = false;
     }
+    else if(c === '"') quoted = true;
+    else if(c === ','){ rows[rows.length-1].push(cell); cell = ''; }
+    else if(c === '\n'){ rows[rows.length-1].push(cell); cell = ''; rows.push([]); }
+    else if(c !== '\r') cell += c;
   }
-  const ref = XLSX.utils.encode_range({s:{r:hRow,c:range.s.c},e:range.e});
-  const sub = {...ws,'!ref':ref};
-  const rows = XLSX.utils.sheet_to_json(sub,{defval:''});
-  return rows.filter(row => Object.values(row).some(v=>v!==''));
+  rows[rows.length-1].push(cell);
+  const head = rows.shift().map(h => h.trim());
+  return {head, rows: rows.filter(r => r.some(v => v !== '')).map(r => Object.fromEntries(head.map((h,i) => [h, r[i] ?? ''])))};
 }
 
-// Unsellable_Inventory tab: SKU | ASIN | Unsellable Stock | Unit Cost | … plus a side table
-// "Transaction Type | Effect (+1 add / -1 remove)".
-// Counts come from "Unsellable Stock". The daily trend is rebuilt from the Transactions tab with the
-// effect table, and its total is checked against the column total.
-let unMeta = {};
-
-function headerDay(v){
-  let d = null, m;
-  if(v instanceof Date) d = new Date(v.getTime() + 432e5);   // +12h: xlsx dates can land seconds before midnight
-  else if(typeof v === 'number' && v > 40000 && v < 60000) d = new Date(1899, 11, 30 + Math.floor(v));
-  else if((m = String(v??'').trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})$/))) d = new Date(m[3]<100 ? 2000 + +m[3] : +m[3], m[2]-1, +m[1]);
-  else if((m = String(v??'').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) d = new Date(+m[1], m[2]-1, +m[3]);
-  return d && !isNaN(d) ? new Date(d.getFullYear(), d.getMonth(), d.getDate()) : null;
-}
-
-// Finds the header row holding every wanted heading and returns the rows under it.
-function readTable(ws, want){
-  if(!ws||!ws['!ref']) return null;
-  const range = XLSX.utils.decode_range(ws['!ref']);
-  const val = (r,c) => ws[XLSX.utils.encode_cell({r,c})]?.v;
-  for(let r=range.s.r; r<=Math.min(range.s.r+10, range.e.r); r++){
-    const at = {};
-    for(let c=range.s.c; c<=range.e.c; c++){
-      const h = norm(val(r,c));
-      for(const [k,name] of Object.entries(want)) if(at[k]===undefined && (h===name || h.startsWith(name+' ('))) at[k] = c;
-    }
-    if(Object.keys(want).every(k => at[k]!==undefined)){
-      const rows = [];
-      for(let i=r+1; i<=range.e.r; i++) rows.push(Object.fromEntries(Object.keys(want).map(k => [k, val(i,at[k])])));
-      return rows;
-    }
-  }
-  return null;
-}
-
-// ASIN cell → clean ASIN; blank or "-" falls back to FC_NAME_ASIN by SKU name, else ''
-function fcAsin(cell, sku){
-  const a = norm(cell);
-  return /^(-|NA|N\/A)?$/.test(a) ? (FC_NAME_ASIN[norm(sku)] || '') : a;
-}
-
-function parseUnsellable(ws, wsTx, now = new Date()){
-  const rows = [];
-  unMeta = {asOf:null, series:[], negative:[], ledgerGap:null, error:null};
-  const table = readTable(ws, {sku:'SKU', asin:'ASIN', qty:'UNSELLABLE STOCK', cost:'UNIT COST'});
-  if(!table){
-    unMeta.error = 'Unsellable_Inventory needs "SKU", "ASIN", "Unsellable Stock" and "Unit Cost" headers.';
-    dbg('Unsellable not read:', unMeta.error);
-    return rows;
-  }
-  const listed = new Set();
-  let total = 0;
-  for(const x of table){
-    const sku = str(x.sku), asin = fcAsin(x.asin, sku), qty = toNum(x.qty);
-    if((!sku && !asin) || ASIN_BLOCKLIST.has(asin)) continue;
-    listed.add(norm(sku));
-    total += qty;
-    if(qty < 0) unMeta.negative.push({sku:sku||asin, qty});
-    rows.push({sku, asin, qty, cost:parseFloat(x.cost)||0});
-  }
-
-  const effects = new Map((readTable(ws, {type:'TRANSACTION TYPE', eff:'EFFECT'})||[]).filter(x => str(x.type)).map(x => [norm(x.type), Math.sign(toNum(x.eff))]));
-  const tx = readTable(wsTx, {date:'DATE', sku:'SKU', type:'TRANSACTION TYPE', qty:'QUANTITY'});
-  if(tx && effects.size){
-    const byDay = new Map();
-    let sum = 0;
-    for(const t of tx){
-      const d = (effects.get(norm(t.type))||0) * toNum(t.qty), day = headerDay(t.date);
-      if(!d || !listed.has(norm(t.sku))) continue;
-      sum += d;
-      if(day) byDay.set(+day, (byDay.get(+day)||0) + d);
-    }
-    const days = [...byDay.keys()].sort((a,b) => a-b);
-    if(days.length){
-      unMeta.asOf = new Date(days[days.length-1]);
-      const end = new Date(Math.max(new Date(now).setHours(0,0,0,0), days[days.length-1]));
-      let run = 0;
-      for(let d = new Date(days[0]); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1)){
-        run += byDay.get(+d)||0;
-        unMeta.series.push({day:d, qty:run});
-      }
-      unMeta.series = unMeta.series.slice(-31);
-    }
-    if(sum !== total) unMeta.ledgerGap = {ledger:sum, sheet:total};
-  }
-  dbg('Unsellable_Inventory: rows', rows.length, '| total', total, '| last entry:', unMeta.asOf ? unMeta.asOf.toDateString() : 'none');
+async function fetchTab({book, tab, range, need}){
+  const url = `https://docs.google.com/spreadsheets/d/${book}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}${range ? '&range='+range : ''}`;
+  const r = await fetch(url, {cache:'no-store', credentials:'omit'});
+  if(!r.ok) throw new Error(`The "${tab}" tab could not be read (HTTP ${r.status}). Check that its workbook is shared as "Anyone with the link: Viewer".`);
+  const {head, rows} = parseCSV(await r.text());
+  // Google returns the first tab when a name doesn't exist, so the headers are the real check
+  const missing = need.filter(n => !head.some(h => h.toLowerCase() === n.toLowerCase()));
+  if(missing.length) throw new Error(`The "${tab}" tab is missing or has changed. Expected these column headings: ${missing.join(', ')}.`);
+  dbg(tab, 'rows', rows.length);
   return rows;
 }
 
-function parseSheets(abFba, abFc){
-  step('Reading the sheets…');
-
-  // FBA workbook
-  const wbFba = XLSX.read(abFba, {type:'array', cellDates:true});
-  dbg('FBA sheets:', wbFba.SheetNames.join(', '));
-
-  const aN   = findSheet(wbFba, SH_AMZ_FUL);
-  const mN   = findSheet(wbFba, SH_MANAGE);
-  const rsvN = findSheet(wbFba, SH_RESERVED);
-  const ibN  = findSheet(wbFba, SH_FBA_INV);
-
-  if(!aN)   throw new Error(`Sheet "${SH_AMZ_FUL}" not found in FBA workbook. Available: ${wbFba.SheetNames.join(', ')}`);
-  if(!ibN)  throw new Error(`Sheet "${SH_FBA_INV}" not found in FBA workbook. Available: ${wbFba.SheetNames.join(', ')}`);
-
-  const amzFul = sheetToRows(wbFba.Sheets[aN]);
-  const manage = mN   ? sheetToRows(wbFba.Sheets[mN])   : [];
-  const rsv    = rsvN ? sheetToRows(wbFba.Sheets[rsvN]) : [];
-  const fbaInv = sheetToRows(wbFba.Sheets[ibN]);
-  const tab = n => wbFba.SheetNames.includes(n) ? sheetToRows(wbFba.Sheets[n]) : [];
-  parseSales(tab('Sales'));
-  parseLead(tab('Leadtime'));
-  parseAge(fbaInv);
-  if(!mN)   dbg('Sheet "Manage_FBA_inv" not found — unused, skipping');
-  if(!rsvN) dbg('Sheet "Reserved_inv" not found — unused, skipping');
-
-  // FC workbook
-  const wbFc = XLSX.read(abFc, {type:'array', cellDates:true});
-  dbg('FC sheets:', wbFc.SheetNames.join(', '));
-
-  const sN = findSheet(wbFc, SH_SELL);
-  const uN = findSheet(wbFc, SH_UN);
-  const tN = findSheet(wbFc, SH_TX);
-
-  if(!sN) throw new Error(`Sheet "${SH_SELL}" not found in FC workbook. Available: ${wbFc.SheetNames.join(', ')}`);
-  if(!uN) throw new Error(`Sheet "${SH_UN}" not found in FC workbook. Available: ${wbFc.SheetNames.join(', ')}`);
-
-  const sell  = sheetToRows(wbFc.Sheets[sN]);
-  const unsell = parseUnsellable(wbFc.Sheets[uN], wbFc.Sheets[tN]);
-
-  dbg('Rows → amz_ful:', amzFul.length, '| manage:', manage.length, '| reserved:', rsv.length,
-      '| fba_inv:', fbaInv.length, '| sell:', sell.length, '| unsell:', unsell.length);
-
-  return { sell, unsell, amzFul, manage, rsv, fbaInv };
+async function fetchAll(){
+  const keys = Object.keys(TABS), got = await Promise.all(keys.map(k => fetchTab(TABS[k])));
+  return Object.fromEntries(keys.map((k,i) => [k, got[i]]));
 }
 
 // ══════════════════════════════════════════
@@ -933,33 +747,6 @@ function buildAmzFulMaps(amzFul){
 
   dbg('Amz_ful maps → avail:', fbaAvailMap.size, 'unsell:', fbaUnsellMap.size);
   return {fbaAvailMap, fbaUnsellMap, fbaSkuMap};
-}
-
-// Manage_FBA_inv → afnFulfillableMap (afn-fulfillable-quantity)
-function buildManageMap(manage){
-  const afnMap = new Map();
-  if(!manage.length){ dbg('Manage_FBA_inv: empty'); return afnMap; }
-
-  const h = Object.keys(manage[0]);
-  const asinCol = detectCol(h, ['asin']);
-  const qtyCol  = detectCol(h, ['afn-fulfillable-quantity','afnfulfillablequantity','afnfulfillable','fulfillable quantity','fulfillablequantity']);
-
-  dbg('Manage_FBA_inv cols → asin:', asinCol, 'afn-fulfillable:', qtyCol);
-
-  if(!asinCol || !qtyCol){
-    dbg('WARNING: missing cols in Manage_FBA_inv. Headers:', h.join(', '));
-    return afnMap;
-  }
-
-  for(const row of manage){
-    const asin = norm(row[asinCol]);
-    if(!asin || asin === 'ASIN' || ASIN_BLOCKLIST.has(asin)) continue;
-    const qty = toNum(row[qtyCol]);
-    afnMap.set(asin, (afnMap.get(asin)||0) + qty);
-  }
-
-  dbg('Manage map entries:', afnMap.size);
-  return afnMap;
 }
 
 // FBA_Inv → fcTransferMap (fc-transfer)
@@ -1044,86 +831,25 @@ function buildFbaInvAvailMap(fbaInv){
 }
 
 // ══════════════════════════════════════════
-// SALES, LEAD TIMES, STOCK AGE (FBA workbook)
-// ══════════════════════════════════════════
-let sales = {days:[], units:[], byAsin:new Map()};   // complete days only, India time, cancelled orders left out
-let leadAir = new Map();                             // ASIN → air "Total Transit Days"
-let fbaAge = [];
-
-const istDay = ms => Math.floor((ms + 198e5) / 864e5);   // day number in India time
-function parseSales(rows, now = Date.now()){
-  sales = {days:[], units:[], byAsin:new Map()};
-  const today = istDay(now), all = new Map();
-  for(const r of rows){
-    if(/cancel/i.test(r['order-status']) || /cancel/i.test(r['item-status'])) continue;
-    const d = istDay(new Date(r['purchase-date']).getTime()), qty = toNum(r['quantity']), asin = norm(r['asin']);
-    if(isNaN(d) || d >= today || !qty) continue;
-    all.set(d, (all.get(d)||0) + qty);
-    if(!sales.byAsin.has(asin)) sales.byAsin.set(asin, new Map());
-    const m = sales.byAsin.get(asin); m.set(d, (m.get(d)||0) + qty);
-  }
-  if(!all.size) return;
-  const end = Math.max(...all.keys()), start = Math.max(Math.min(...all.keys()), end-29), span = [];
-  for(let d=start; d<=end; d++) span.push(d);
-  sales.days  = span.map(d => { const x = new Date(d*864e5); return new Date(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()); });
-  sales.units = span.map(d => all.get(d)||0);
-  for(const [a,m] of sales.byAsin) sales.byAsin.set(a, span.map(d => m.get(d)||0));
-  dbg('Sales: days', span.length, '| units', sales.units.reduce((a,b)=>a+b,0));
-}
-
-function parseLead(rows){
-  leadAir = new Map();
-  for(const r of rows) if(norm(r['Mode of shipment'])==='AIR' && toNum(r['Total Transit Days'])) leadAir.set(norm(r['ASIN']), toNum(r['Total Transit Days']));
-}
-
-function parseAge(rows){
-  const sum = (...k) => rows.reduce((s,r) => s + k.reduce((a,x) => a + toNum(r[x]), 0), 0);
-  fbaAge = [
-    {name:'0 to 30 days',   n:sum('inv-age-0-to-30-days')},
-    {name:'31 to 60 days',  n:sum('inv-age-31-to-60-days')},
-    {name:'61 to 90 days',  n:sum('inv-age-61-to-90-days')},
-    {name:'91 to 180 days', n:sum('inv-age-91-to-180-days')},
-    {name:'Over 180 days',  n:sum('inv-age-181-to-270-days','inv-age-271-to-365-days','inv-age-365-plus-days')},
-  ];
-}
-
-// display name, recent sales and days of cover for each row
-function enrich(rows){
-  for(const r of rows){
-    r.name   = r.fc_name || SKU_MAP[r.asin]?.finalName || r.sku;   // FC sheet name first
-    r.daily  = sales.byAsin.get(r.asin) || [];
-    r.sold30 = r.daily.reduce((a,b)=>a+b,0);
-    r.cover  = r.sold30 ? Math.max(r.total,0) / (r.sold30 / r.daily.length) : null;
-    r.lead   = leadAir.get(r.asin) || null;
-    r.short  = r.cover !== null && r.lead !== null && r.cover < r.lead;
-  }
-  return rows;
-}
-
-// ══════════════════════════════════════════
 // MERGE
 // ══════════════════════════════════════════
 // MERGE
 // ══════════════════════════════════════════
-function mergeData(sell, unsell, amzFul, manage, rsv, fbaInv){
-  step('Matching by ASIN…');
+// ASIN cell → clean ASIN; blank or "-" falls back to FC_NAME_ASIN by SKU name, else ''
+function fcAsin(cell, sku){
+  const a = norm(cell);
+  return /^(-|NA|N\/A)?$/.test(a) ? (FC_NAME_ASIN[norm(sku)] || '') : a;
+}
+
+function mergeData({sell, unsell, amzFul, fbaInv}){
 
   // ── Build FBA maps ──
   const {fbaAvailMap, fbaUnsellMap, fbaSkuMap} = buildAmzFulMaps(amzFul);
   const fctMap       = buildReservedMap(fbaInv);
   const ibMap        = buildInboundMap(fbaInv);
   const fbaInvAvailMap = buildFbaInvAvailMap(fbaInv);  // primary FBA Available source
-  // Manage_FBA_inv (afn-fulfillable-quantity) no longer used — On Hand = Amz_fulfilled_inv SELLABLE
 
-  // ── FC sell map ──
-  const sh = sell.length ? Object.keys(sell[0]) : [];
-  const sc = {
-    asin: detectCol(sh, ['asin']),
-    sku:  detectCol(sh, ['sku','msku','sellersku','merchantsku']),
-    qty:  detectCol(sh, ['sellable stock','sellablestock','sellable','sellableqty','availableqty','quantity','qty','stock','units','available']),
-    cost: detectCol(sh, ['unit cost']),
-  };
-
+  // ── FC maps ──
   const sellMap = new Map(), unMap = new Map(), fcName = new Map(), fcCost = new Map();
   const noAsin = new Map();   // FC rows with no ASIN anywhere, by SKU name
   const addFC = (map, field, asin, sku, qty, cost) => {
@@ -1137,13 +863,15 @@ function mergeData(sell, unsell, amzFul, manage, rsv, fbaInv){
     if(sku && !fcName.has(asin)) fcName.set(asin, sku);
     if(cost > 0 && !fcCost.has(asin)) fcCost.set(asin, cost);
   };
-  if(!sc.asin || !sc.qty || !sc.sku) dbg('WARNING: Sellable_Inventory needs SKU, ASIN and Sellable Stock headers. Found:', sh.join(', '));
-  else for(const row of sell){
-    const sku = str(row[sc.sku]), asin = fcAsin(row[sc.asin], sku);
-    if((!sku && !asin) || asin==='ASIN' || ASIN_BLOCKLIST.has(asin)) continue;
-    addFC(sellMap, 'sell', asin, sku, toNum(row[sc.qty]), parseFloat(row[sc.cost])||0);
-  }
-  for(const x of unsell) addFC(unMap, 'un', x.asin, x.sku, x.qty, x.cost);
+  const readFC = (rows, qtyCol, map, field) => {
+    for(const row of rows){
+      const sku = str(row['SKU']), asin = fcAsin(row['ASIN'], sku);
+      if((!sku && !asin) || ASIN_BLOCKLIST.has(asin)) continue;
+      addFC(map, field, asin, sku, toNum(row[qtyCol]), parseFloat(String(row['Unit Cost']).replace(/[₹,\s]/g,''))||0);
+    }
+  };
+  readFC(sell,   'Sellable Stock',   sellMap, 'sell');
+  readFC(unsell, 'Unsellable Stock', unMap,   'un');
   const costOf = asin => COST_MAP[asin] || fcCost.get(asin) || 0;   // COST_MAP first, then the sheet's Unit Cost
 
   const merged = [];
@@ -1223,6 +951,8 @@ function mergeData(sell, unsell, amzFul, manage, rsv, fbaInv){
       fc_transfer:0, on_hand:x.sell, total:x.sell, unit_cost:x.cost, total_cost:x.cost*x.sell, hasFCMatch:true, source:'no-asin', issues, issue_count:1});
   }
 
+  for(const r of merged) r.name = r.fc_name || SKU_MAP[r.asin]?.finalName || r.sku;   // FC sheet name first
+
   dbg('Merged (after blocklist):', merged.length);
   return merged;
 }
@@ -1264,7 +994,7 @@ function buildIssues({asin, hasFCMatch, isFCOnly, fcSell, fbaAvail, fcUnsell, fb
 // ══════════════════════════════════════════
 const POOLS = [
   {key:'fc_sellable',   name:'FC warehouse',  color:'var(--fc)'},
-  {key:'fba_available', name:'FBA available', color:'var(--fba)'},
+  {key:'fba_available', name:'FBA sellable', color:'var(--fba)'},
   {key:'fc_transfer',   name:'FC transfer',   color:'var(--fct)'},
   {key:'inbound',       name:'Inbound to FBA',color:'var(--inb)'},
 ];
@@ -1305,26 +1035,18 @@ function renderKPIs(rows){
   $('fcwarn').style.display = noFC ? 'block' : 'none';
   renderUnsellable(rows);
   renderAttention(rows);
-  renderMovement(rows);
+  renderTops(rows);
 }
 
 function renderUnsellable(rows){
-  const fc = sumOf(rows,'fc_unsellable'), fba = sumOf(rows,'fba_unsellable'), m = unMeta, s = m.series;
+  const fc = sumOf(rows,'fc_unsellable'), fba = sumOf(rows,'fba_unsellable');
   set('k3', (fc+fba).toLocaleString()); set('un-fc', fc.toLocaleString()); set('un-fba', fba.toLocaleString());
-  set('un-asof', m.asOf ? `Last FC entry ${fmtDay(m.asOf)}` : '');
-  $('ctrend').parentNode.style.display = s.length ? '' : 'none';
-  if(s.length>1){
-    const d = s[s.length-1].qty - s[0].qty;
-    set('un-chg', d ? `${d>0?'Up':'Down'} ${Math.abs(d).toLocaleString()} since ${fmtDay(s[0].day)}` : `No change since ${fmtDay(s[0].day)}`);
-  }
   const ut = rows.map(r => ({r, n:r.fc_unsellable+r.fba_unsellable})).filter(x => x.n>0).sort((a,b) => b.n-a.n).slice(0,8);
   $('untop').innerHTML = hbars(ut.map(({r,n}) => ({name:r.name, parts:[[r.fc_unsellable,'var(--fc)'],[r.fba_unsellable,'var(--fba)']], max:ut[0].n, label:n.toLocaleString(),
     tip:`FC ${r.fc_unsellable.toLocaleString()}, FBA ${r.fba_unsellable.toLocaleString()}`}))) || '<div class="p-sub">Nothing unsellable.</div>';
   const notes = [], warn = t => notes.push(`<li class="warn">${t}</li>`), info = t => notes.push(`<li>${t}</li>`);
-  if(!s.length && !m.error) info('The daily chart starts with the first unsellable entry in the Transactions tab.');
-  if(m.error) warn(`FC unsellable can't be read: ${esc(m.error)}`);
-  if(m.negative.length) warn(`${plural(m.negative.length,'product')} below zero, so more units were recovered or removed than recorded: ${m.negative.map(x=>`${esc(x.sku)} (${x.qty})`).join(', ')}.`);
-  if(m.ledgerGap) warn(`Transactions add up to ${m.ledgerGap.ledger.toLocaleString()} but Unsellable_Inventory shows ${m.ledgerGap.sheet.toLocaleString()}. Check the formulas in its Unsellable Stock column.`);
+  const neg = rows.filter(r => r.fc_sellable<0 || r.fc_unsellable<0);
+  if(neg.length) warn(`Below zero in the FC sheets, so an entry is missing or wrong: ${neg.map(r => `${esc(r.name)} (${Math.min(r.fc_sellable, r.fc_unsellable)})`).join(', ')}.`);
   const na = rows.filter(r => !r.asin && r.fc_unsellable);
   if(na.length) info(`Includes ${plural(sumOf(na,'fc_unsellable'),'unit')} with no ASIN in the sheet: ${na.map(r=>`${esc(r.sku)} (${r.fc_unsellable})`).join(', ')}.`);
   $('un-notes').innerHTML = notes.join('');
@@ -1333,29 +1055,19 @@ function renderUnsellable(rows){
 // rows of labelled horizontal bars; parts are [value, colour]
 function hbars(list){
   return list.map(x => `<div class="nm" title="${esc(x.name)}">${esc(x.name)}</div>
-    <div class="tr" ${x.tip?`data-tip="${esc(x.tip)}"`:''}>${x.parts.filter(p=>p[0]>0).map(p=>`<i style="width:${Math.min(p[0]/x.max*100,100)}%;background:${p[1]}"></i>`).join('')}${x.mark?`<u style="left:${Math.min(x.mark/x.max*100,100)}%"></u>`:''}</div>
+    <div class="tr" ${x.tip?`data-tip="${esc(x.tip)}"`:''}>${x.parts.filter(p=>p[0]>0).map(p=>`<i style="width:${Math.min(p[0]/x.max*100,100)}%;background:${p[1]}"></i>`).join('')}</div>
     <div class="v">${x.label}</div>`).join('');
 }
 
-function renderMovement(rows){
-  const s = sales.units, n = s.length, avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
-  set('sl-n', s.reduce((a,b)=>a+b,0).toLocaleString());
-  if(n >= 14){
-    const last = avg(s.slice(-7)), prev = avg(s.slice(-14,-7)), ch = prev ? Math.round((last/prev-1)*100) : 0;
-    set('sl-s', `ordered over ${n} days. Last 7 days averaged ${Math.round(last).toLocaleString()} a day, ${ch ? `${ch>0?'up':'down'} ${Math.abs(ch)}% on` : 'level with'} the week before.`);
-  } else set('sl-s', n ? `ordered over ${n} days` : 'No orders found in the Sales tab');
+function renderTops(rows){
+  const top = [...rows].filter(r => r.total>0).sort((a,b) => b.total-a.total).slice(0,12);
+  $('topstock').innerHTML = hbars(top.map(r => ({name:r.name, parts:POOLS.map(p => [r[p.key], p.color]), max:top[0].total, label:r.total.toLocaleString(),
+    tip:POOLS.map(p => `${p.name} ${r[p.key].toLocaleString()}`).join(', ')}))) || '<div class="p-sub">No stock to show.</div>';
 
-  const c = rows.filter(r => r.cover !== null && r.sold30 >= 15).sort((a,b) => a.cover-b.cover).slice(0,10);
-  const max = Math.max(60, ...c.map(r => Math.max(Math.min(r.cover,120), r.lead||0)));
-  $('cover').innerHTML = hbars(c.map(r => ({name:r.name, parts:[[Math.max(r.cover,.01), r.short?'var(--bad-mark)':r.lead?'var(--solo)':'var(--mute)']], max, mark:r.lead, label:plural(Math.round(r.cover),'day'),
-    tip:`${r.total.toLocaleString()} units left, ${r.sold30.toLocaleString()} ordered in 30 days.${r.lead?` Reordering by air takes ${r.lead} days including safety stock.`:' No air lead time in the Leadtime tab.'}`}))) || '<div class="p-sub">No recent orders to work from.</div>';
-
-  const bs = [...rows].filter(r => r.sold30).sort((a,b) => b.sold30-a.sold30).slice(0,5);
-  $('best').innerHTML = hbars(bs.map(r => ({name:r.name, parts:[[r.sold30,'var(--fba)']], max:bs[0].sold30, label:r.sold30.toLocaleString()}))) || '<div class="p-sub">No recent orders.</div>';
-
-  const tot = fbaAge.reduce((a,x)=>a+x.n,0);
-  set('ag-n', tot ? Math.round(fbaAge[0].n/tot*100)+'%' : '—');
-  $('age').innerHTML = hbars(fbaAge.map(x => ({name:x.name, parts:[[x.n,'var(--fba)']], max:Math.max(...fbaAge.map(y=>y.n),1), label:x.n.toLocaleString()})));
+  const cr = [...rows].filter(r => r.total_cost>0).sort((a,b) => b.total_cost-a.total_cost).slice(0,12), all = sumOf(rows,'total_cost');
+  set('cost-sub', all ? `These ${cr.length} hold ${Math.floor(sumOf(cr,'total_cost')/all*100)}% of stock value` : 'No unit costs found');
+  $('topcost').innerHTML = hbars(cr.map(r => ({name:r.name, parts:[[r.total_cost,'var(--solo)']], max:cr[0].total_cost, label:fmtCur(r.total_cost),
+    tip:`${r.total.toLocaleString()} units at ${fmtCurFull(r.unit_cost)}, ${(r.total_cost/all*100).toFixed(1)}% of stock value`})));
 }
 
 function renderAttention(rows){
@@ -1366,95 +1078,26 @@ function renderAttention(rows){
 }
 
 // ══════════════════════════════════════════
-// CHARTS
-// ══════════════════════════════════════════
-function renderCharts(rows){
-  Chart.defaults.font.family = "'Anek Latin',system-ui,sans-serif";
-  Chart.defaults.font.size = 13;
-  const cs = getComputedStyle(document.documentElement), cv = n => cs.getPropertyValue('--'+n).trim(), paint = c => c.replace(/var\(--(\w+)\)/, (_,n) => cv(n));
-  Chart.defaults.color = cv('ink2');
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches) Chart.defaults.animation = false;
-  const grid = cv('hair');
-  const tip = {backgroundColor:cv('tip'), titleColor:cv('tip-ink'), bodyColor:cv('tip-ink'), footerColor:cv('tip-ink'), padding:10, cornerRadius:8, boxPadding:4, titleFont:{weight:600}};
-  const max = innerWidth<700 ? 18 : 26, cut = s => s.length>max ? s.slice(0,max-1)+'…' : s;
-  const hbar = (fmt) => ({
-    indexAxis:'y', responsive:true, maintainAspectRatio:false, interaction:{mode:'index',axis:'y',intersect:false},
-    scales:{
-      x:{stacked:true, border:{display:false}, grid:{color:grid}, ticks:{maxTicksLimit:6, callback:fmt}},
-      y:{stacked:true, border:{display:false}, grid:{display:false}, ticks:{autoSkip:false, color:cv('ink')}}
-    }
-  });
-
-  if(salesChart) salesChart.destroy();
-  salesChart = new Chart($('csales'),{
-    type:'line',
-    data:{labels:sales.days.map(fmtDay), datasets:[{data:sales.units, borderColor:cv('fba'), backgroundColor:cv('fba-wash'), fill:true, borderWidth:2, tension:.3,
-      pointRadius:sales.units.map((_,i)=>i===sales.units.length-1?4:0), pointBackgroundColor:cv('fba'), pointHoverRadius:5, pointBorderColor:cv('surface'), pointBorderWidth:2, clip:8}]},
-    options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false}, tooltip:{...tip, displayColors:false, callbacks:{label:c=>`${c.raw.toLocaleString()} units ordered`}}},
-      scales:{x:{border:{display:false}, grid:{display:false}, ticks:{maxTicksLimit:8, maxRotation:0}},
-              y:{beginAtZero:true, border:{display:false}, grid:{color:grid}, ticks:{maxTicksLimit:5, precision:0}}}}
-  });
-
-  const s = unMeta.series;
-  if(trendChart) trendChart.destroy();
-  trendChart = new Chart($('ctrend'),{
-    type:'line',
-    data:{labels:s.map(x=>fmtDay(x.day)), datasets:[{data:s.map(x=>x.qty), borderColor:cv('bad-mark'), backgroundColor:cv('bad-mark'), borderWidth:2, stepped:true,
-      pointRadius:s.map((_,i)=>i===s.length-1?4:0), pointHoverRadius:5, pointBorderColor:cv('surface'), pointBorderWidth:2, clip:8}]},
-    options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false}, tooltip:{...tip, displayColors:false, callbacks:{label:c=>`${c.raw.toLocaleString()} units`}}},
-      scales:{x:{border:{display:false}, grid:{display:false}, ticks:{maxTicksLimit:7, maxRotation:0}},
-              y:{border:{display:false}, grid:{color:grid}, ticks:{maxTicksLimit:5, precision:0}, grace:'10%'}}}
-  });
-
-  const top = [...rows].filter(r=>r.total>0).sort((a,b)=>b.total-a.total).slice(0,15);
-  if(barChart) barChart.destroy();
-  const o1 = hbar(v=>v.toLocaleString());
-  o1.plugins = {legend:{display:false}, tooltip:{...tip, callbacks:{title:i=>top[i[0].dataIndex].name, label:c=>`${c.dataset.label}: ${c.raw.toLocaleString()}`, footer:i=>`Total: ${top[i[0].dataIndex].total.toLocaleString()}`}}};
-  barChart = new Chart($('cbar'),{type:'bar', options:o1,
-    data:{labels:top.map(r=>cut(r.name)), datasets:POOLS.map(p=>({label:p.name, data:top.map(r=>r[p.key]), backgroundColor:paint(p.color), maxBarThickness:16, borderColor:cv('surface'), borderWidth:{right:1.5}, borderSkipped:false}))}});
-
-  const cr = [...rows].filter(r=>r.total_cost>0).sort((a,b)=>b.total_cost-a.total_cost).slice(0,15);
-  const all = sumOf(rows,'total_cost');
-  set('cost-sub', all ? `These ${cr.length} hold ${Math.floor(sumOf(cr,'total_cost')/all*100)}% of stock value` : 'No unit costs found');
-  if(costBarChart) costBarChart.destroy();
-  const o2 = hbar(v=>fmtCur(v));
-  o2.plugins = {legend:{display:false}, tooltip:{...tip, displayColors:false, callbacks:{title:i=>cr[i[0].dataIndex].name,
-    label:c=>{ const r=cr[c.dataIndex]; return [`${fmtCurFull(Math.round(r.total_cost))} (${(r.total_cost/all*100).toFixed(1)}% of total)`, `${r.total.toLocaleString()} units at ${fmtCurFull(r.unit_cost)}`]; }}}};
-  costBarChart = new Chart($('ccostbar'),{type:'bar', options:o2,
-    data:{labels:cr.map(r=>cut(r.name)), datasets:[{data:cr.map(r=>r.total_cost), backgroundColor:cv('solo'), borderRadius:4, maxBarThickness:16}]}});
-}
-
-// ══════════════════════════════════════════
 // TABLE
 // ══════════════════════════════════════════
 const COLS = [
-  ['name','Product'],['sold30','Ordered, 30 days',1],['cover','Days left',1],['fc_sellable','FC sellable',1],['fc_unsellable','FC unsellable',1],['fba_available','FBA available',1],
+  ['name','Product'],['fc_sellable','FC sellable',1],['fc_unsellable','FC unsellable',1],['fba_available','FBA sellable',1],
   ['fba_unsellable','FBA unsellable',1],['inbound','Inbound',1],['fc_transfer','FC transfer',1],['on_hand','On hand',1],['total','Total',1],
   ['unit_cost','Unit cost',1],['total_cost','Total cost',1],['issue_count','Status'],
 ];
 $('thead').innerHTML = COLS.map(([k,n,num]) => `<th${num?' class="num"':''} data-col="${k}"><button onclick="sortBy('${k}')">${n}<span class="sarr"></span></button></th>`).join('');
 
-function spark(d){
-  const m = Math.max(...d, 0);
-  if(!m || d.length<2) return '';
-  return `<svg class="spark" width="64" height="20" viewBox="0 0 64 20" aria-hidden="true"><path d="M${d.map((v,i)=>`${(i/(d.length-1)*62+1).toFixed(1)} ${(18.5-v/m*17).toFixed(1)}`).join('L')}"/></svg>`;
-}
-
 function renderTable(rows){
   set('rbadge', plural(rows.length,'row'));
   set('tfc', `Showing ${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()}`);
   if(!rows.length){
-    $('tbody').innerHTML = `<tr><td colspan="14"><div class="empty">No products match. Clear the search or a filter to see more.</div></td></tr>`;
+    $('tbody').innerHTML = `<tr><td colspan="12"><div class="empty">No products match. Clear the search or a filter to see more.</div></td></tr>`;
     return;
   }
   const n = (v,c='') => `<td class="num ${v?c:'z'}">${v.toLocaleString()}</td>`;
   const cur = v => `<td class="num ${v?'':'z'}">${v?fmtCurFull(v):'—'}</td>`;
   $('tbody').innerHTML = rows.map(r => `<tr>
     <td title="Amazon SKU: ${esc(r.sku)}">${esc(r.name)}<small>${esc(r.asin)||'No ASIN'}</small></td>
-    <td class="num ${r.sold30?'':'z'}"><div class="sp">${spark(r.daily)}${r.sold30.toLocaleString()}</div></td>
-    <td class="num ${r.cover===null?'z':r.short?'short':''}">${r.cover===null?'—':r.cover>365?'365+':Math.round(r.cover)}</td>
     ${n(r.fc_sellable)}${n(r.fc_unsellable,'un')}${n(r.fba_available)}${n(r.fba_unsellable,'un')}${n(r.inbound)}${n(r.fc_transfer)}${n(r.on_hand)}${n(r.total,'tot')}
     ${cur(r.unit_cost)}${cur(Math.round(r.total_cost))}
     <td><div class="tags">${r.issues.map(i=>`<button class="tag ${i.type}" data-tip="${esc(i.msg)}">${esc(i.label)}</button>`).join('')}</div></td>
@@ -1485,7 +1128,6 @@ function toggleTheme(){
   el.dataset.theme = el.dataset.theme==='dark' ? 'light' : 'dark';
   try{ localStorage.setItem('helett-theme', el.dataset.theme); }catch(e){}
   labelTheme();
-  if(allRows.length) renderCharts(allRows);   // canvases don't follow CSS, so redraw them
 }
 labelTheme();
 
@@ -1496,7 +1138,6 @@ function markNav(){
   if(innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = navLinks[navLinks.length-1];
   navLinks.forEach(a => a===cur ? a.setAttribute('aria-current','true') : a.removeAttribute('aria-current'));
 }
-markNav();
 addEventListener('scroll', markNav, {passive:true});
 
 // ══════════════════════════════════════════
@@ -1583,42 +1224,36 @@ function markSort(){
 // ══════════════════════════════════════════
 // BOOT
 // ══════════════════════════════════════════
-async function boot(){
+async function load(){
   const t0 = performance.now();
+  dbgLog = [];
   try{
-    const {abFba, abFc} = await fetchBoth();
-    const {sell, unsell, amzFul, manage, rsv, fbaInv} = parseSheets(abFba, abFc);
-    allRows = enrich(mergeData(sell, unsell, amzFul, manage, rsv, fbaInv));
-    filteredRows = [...allRows];
-    $('scr-load').style.display = 'none';
+    allRows = mergeData(await fetchAll());
+    $('scr-load').style.display = $('scr-err').style.display = 'none';
     $('scr-dash').style.display = 'block';
     renderKPIs(allRows);
-    renderCharts(allRows);
     renderUnmapped(allRows);
     markSort();
     applyFilters();
-
-    const dp = $('dbg');
-    if(dbgLog.some(l => l.includes('WARNING'))){ dp.textContent='[Debug]\n'+dbgLog.join('\n'); dp.style.display='block'; }
-
-    const ms = ((performance.now()-t0)/1000).toFixed(2);
-    set('last-sync',new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}));
+    markNav();
+    for(const [n] of ISSUES) $('at'+n)?.setAttribute('aria-pressed', chips.has(n));
+    set('last-sync', new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}));
     set('slbl','Synced');
-    set('tft','Loaded in '+ms+'s');
+    set('tft','Loaded in '+((performance.now()-t0)/1000).toFixed(2)+'s');
     $('sdot').className = 'sdot live';
   }catch(err){
-    $('scr-load').style.display = 'none';
-    $('scr-dash').style.display = 'none';
-    $('scr-err').style.display  = 'block';
-    $('errbody').textContent = err.message+'\n\n[Debug Log]\n'+dbgLog.join('\n')+'\n\nNote: Both sheets must be shared as "Anyone with the link can view".';
-    set('slbl','Not synced');
+    console.error(err);
     $('sdot').className = 'sdot err';
+    if(allRows.length){ set('slbl','Update failed, showing data from'); return; }   // keep the last good data on screen
+    $('scr-load').style.display = 'none';
+    $('scr-err').style.display  = 'block';
+    $('errbody').textContent = err.message + (err instanceof TypeError ? '\n\nGoogle Sheets could not be reached. Check your connection, and that both workbooks are shared as "Anyone with the link: Viewer".' : '');
+    set('slbl','Not synced');
   }
 }
 
-boot();
-
-setInterval(() => { location.reload(); }, 1800000);
+load();
+setInterval(load, 30*60*1000);   // refresh the data in place, so search and filters stay
 </script>
 
 </body>
